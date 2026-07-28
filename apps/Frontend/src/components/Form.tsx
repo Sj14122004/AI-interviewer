@@ -5,19 +5,19 @@ import {toast} from "sonner"
 import axios from "axios";
 import { BACKEND_URL } from "@/lib/config";
 import { useNavigate } from "react-router";
+import "../../styles/Form.css";
 export function Form() {
     const[github, setGithub] = useState("");
     const[loading, setLoading] = useState(false);
-    const [linkedin, setLinkedin] = useState("");
     const [resume, setResume] = useState<File | null>(null);
     const navigate = useNavigate();
     async function onSubmit(){
         
         
-        if(!github){//TODO add linkedlink also herw
+        if(!github){
           // TODO add a validation here
               console.log("sending request");
-            toast("please provide valid github and linked urls")
+            toast("please provide valid github urls")
             return ;
         }
         
@@ -26,7 +26,6 @@ export function Form() {
         const formData = new FormData();
 
 formData.append("github", github);
-formData.append("linkedin", linkedin);
 
 if (resume) {
   formData.append("resume", resume);
@@ -47,57 +46,101 @@ toast("Interview started!");
    }
    }
   return (
+  <div className="app">
+
+  
+
     
-    <div className = "h-screen w-screen flex justify-center items-center">
-    <div>
-      <h2 className="scroll-m-20 border-b pb-2 text-3xl font-semibold tracking-tight first:mt-0">
-      AI interview
-    </h2>
-      <div className = "p-2">
-       <Input
-  placeholder="Linkedin URL"
-  onChange={(e) => {
-    console.log("linkedin typing", e.target.value);
-    setLinkedin(e.target.value);
-  }}
-/>
-      </div>
-      <div className = "p-2">
-     <Input
-  placeholder="Github URL"
-  onChange={(e) => {
-    console.log("github typing", e.target.value);
-    setGithub(e.target.value);
-  }}
-/>
-      </div>
-      <div className="p-2">
-  <label className="cursor-pointer inline-flex items-center justify-center rounded-md bg-black text-white px-4 py-2 hover:bg-gray-800">
-    Upload Resume
-    <input
-      type="file"
-      accept=".pdf"
-      className="hidden"
-      onChange={(e) => {
-        if (e.target.files?.[0]) {
-          setResume(e.target.files[0]);
-        }
-      }}
-    />
-  </label>
 
-  {resume && (
-    <p className="mt-2 text-sm text-green-600">
-      {resume.name}
-    </p>
-  )}
-</div>
-      <div className = "flex justify-center p-4">
-    <Button disabled={loading}  onClick={onSubmit}>{loading ? "Starting interview" : "Start interview"}</Button>
-    {/* TODO add TRPC aliciaa end to end tyep safety */}
-    </div>
-    </div>
+    <div className="content">
+
+      <div className="home-page">
+
+        <div className="hero">
+          <h1> AI Interviewer</h1>
+
+          <p>
+            Practice AI-powered interviews with resume analysis,
+            GitHub review and realistic voice conversations.
+          </p>
+        </div>
+
+        <div className="home-container">
+
+          {/* LEFT */}
+
+          <div className="interview-card">
+
+            <h2 className = "head-ing">Interview Setup</h2>
+
+            
+
+            <div className="form-group">
+              <label>GitHub Profile</label>
+
+              <Input
+                placeholder="https://github.com/username"
+                onChange={(e) => setGithub(e.target.value)}
+              />
+            </div>
+
+            <div className="form-group">
+
+              <label>Resume (PDF)</label>
+
+              <label className="upload-box">
+
+                <div className="upload-icon">
+                  📄
+                </div>
+
+                <h3>Upload Resume</h3>
+
+                <p>Click to browse</p>
+
+                <input
+                  type="file"
+                  accept=".pdf"
+                  className="hidden"
+                  onChange={(e) => {
+                    if (e.target.files?.[0]) {
+                      setResume(e.target.files[0]);
+                    }
+                  }}
+                />
+
+              </label>
+
+              {resume && (
+                <div className="resume-name">
+                  ✅ {resume.name}
+                </div>
+              )}
+
+            </div>
+
+            <Button
+              className="start-btn"
+              disabled={loading}
+              onClick={onSubmit}
+            >
+              {loading
+                ? "Preparing Interview..."
+                : "Start AI Interview"}
+            </Button>
+
+          </div>
+
+          {/* RIGHT */}
+
+          
+
+        </div>
+
+      </div>
 
     </div>
-  );
+
+  </div>
+);
 }

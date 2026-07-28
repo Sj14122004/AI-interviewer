@@ -1,32 +1,41 @@
 export function getNextStage(
   currentStage: string,
   totalMessages: number
-) {
+): string {
 
-  if (currentStage === "Introduction") {
-    return "Technical"; // Move after introduction
+  switch (currentStage) {
+
+    case "Introduction":
+      if (totalMessages >= 2) {
+        return "Resume";
+      }
+      break;
+
+    case "Resume":
+      if (totalMessages >= 4) {
+        return "GitHub";
+      }
+      break;
+
+
+    case "GitHub":
+      if (totalMessages >= 8) {
+        return "Technical";
+      }
+      break;
+
+    case "Technical":
+      if (totalMessages >= 16) {
+        return "HR";
+      }
+      break;
+
+    case "HR":
+      if (totalMessages >= 20) {
+        return "Feedback";
+      }
+      break;
   }
 
-  if (
-    currentStage === "Technical" &&
-    totalMessages >= 8
-  ) {
-    return "Advanced"; // After enough technical questions
-  }
-
-  if (
-    currentStage === "Advanced" &&
-    totalMessages >= 14
-  ) {
-    return "HR"; // Move to HR
-  }
-
-  if (
-    currentStage === "HR" &&
-    totalMessages >= 18
-  ) {
-    return "Completed"; // Finish interview
-  }
-
-  return currentStage; // No change
+  return currentStage;
 }

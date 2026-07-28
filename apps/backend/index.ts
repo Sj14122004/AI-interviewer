@@ -7,11 +7,12 @@ import { preInterviewBody } from "./type";
 import { getGithubData } from "./github"; // adjust if your file name is different
 import { readPdf } from "./pdfReader";    // adjust if your file name is different
 import { transcribeAudio } from "./whisper";
-import { generateInterviewQuestion } from "./gemini";
+import { generateInterviewQuestion } from "./groq";
 import type { InterviewContext } from "./memoryInterview"; // Imports interview context type
 import { MessageType } from "./generated/prisma/client";
 import { getNextStage } from "./interviewStage"; // Stage transition helper
 import { generateSpeech } from "./kokoro";
+import { extractCandidateName } from "./resumeParser";
 const app = express();
 
 const upload = multer({
@@ -38,27 +39,38 @@ if (!success) {
     message: "Incorrect body",
   });
 }
-
-
-
       let resumeText = "";
+let candidateName = "";
 
-      if (req.file) {
-        resumeText = await readPdf(req.file.path);
+if (req.file) {
 
-        
-       
-      }
+    resumeText = await readPdf(req.file.path);
+
+    candidateName =
+      extractCandidateName(resumeText);
+        console.log("========== CANDIDATE NAME ==========");
+  console.log(candidateName);
+  console.log("====================================");
+   
+}
 
       const githubData = await getGithubData(data.github);
 
       const interview = await prisma.interview.create({
-        data: {
-           githubMetadata: githubData,
-           resumeText: resumeText,
-           status: "Pre"
-          }
-        });
+
+    data: {
+
+        candidateName,
+
+        githubMetadata: githubData,
+
+        resumeText,
+
+        status: "Pre",
+
+    }
+
+});
         
 
       
@@ -91,81 +103,174 @@ app.post(
         });
       }
       const interviewId = req.body.interviewId; // Reads interview ID
-       if(!interviewId) {
+    //TODO console.log("Interview ID in transcribe:", interviewId);
+        const interview = await prisma.interview.findUnique({
+        where: {
+          id: interviewId,
+        },
+      });
+
+      if (!interview || !interview.isActive) {
+        return res.status(200).json({
+          success: false,
+          stopped: true,
+          message: "Interview has been stopped.",
+        });
+      }
+
+     
+      const messages = await prisma.message.findMany({
+  where: {
+    interviewId,
+  },
+});
+console.log("Messages found:", messages.length);
+console.log(messages);
+      if(!interviewId) {
         return res.status(400).json({
           success: false,
           message: "Interview ID is required",
         })
       }
      
-      const interview = await prisma.interview.findUnique({
+      const activeInterview = await prisma.interview.findUnique({
         
         where:{
           id: interviewId,
 
         },
       });
+      
       if(!interview) {
         return res.status(404).json({
           success: false,
           message: "Interview not found",
         });
       }
+      let questionCount = interview?.stageQuestionCount ?? 0;
      
       const transcript = await transcribeAudio(req.file.path);
-      const messages = await prisma.message.findMany({ // Reads previous messages
 
-  where: {
-    interviewId: interviewId,
-  },
+const answer = transcript.text.trim().toLowerCase();
 
- 
+const invalidAnswers = [
+  "",
+  "you",
+  "thank you",
+  "yeah",
+  "yes",
+  "ok",
+  "okay",
+  "hmm",
+  "uh",
+  "um",
+];
 
-});
+if (invalidAnswers.includes(answer)) {
+  const repeatQuestion =
+    `Sorry, I couldn't clearly hear your answer. ${interview.previousQuestion}`;
+
+  const audio = await generateSpeech(repeatQuestion);
+
+  return res.json({
+    success: true,
+    transcript,
+    question: repeatQuestion,
+    audioGenerated: true,
+  });
+
+}
+
+const skipped =
+  answer.includes("don't know") ||
+  answer.includes("dont know") ||
+  answer.includes("no idea") ||
+  answer.includes("skip") ||
+  answer.includes("next question") ||
+  answer.includes("can't answer");
+  if (!skipped) {
+  questionCount++;
+}
+
+
+
+
   
-      const context: InterviewContext = {
+      
+let nextStage = interview.stage ?? "Introduction";
+
+if (nextStage === "Introduction") {
+  nextStage = "Resume";
+  questionCount = 0;
+}
+
+else if (nextStage === "Resume" && questionCount >= 3) {
+  nextStage = "GitHub";
+  questionCount = 0;
+}
+
+else if (nextStage === "GitHub" && questionCount >= 2) {
+  nextStage = "Technical";
+  questionCount = 0;
+}
+
+else if (nextStage === "Technical" && questionCount >= 8) {
+  nextStage = "HR";
+  questionCount = 0;
+}
+
+else if (nextStage === "HR" && questionCount >= 3) {
+  nextStage = "Feedback";
+  questionCount = 0;
+}
+      
+// console.log("Current Stage:", interview.stage);
+// console.log("Message Count:", messages.length);
+// console.log("Next Stage:", nextStage);
+const context: InterviewContext = {
+        candidateName: interview.candidateName ?? "",
         role: "Full Stack Developer",
         experience: "Fresher",
-        stage: interview.stage ?? "Introduction",
+        stage: nextStage, // Uses current stage from DB
         previousQuestion: interview.previousQuestion ?? "Please introduce yourself.",
         previousAnswer: transcript.text,
         history: messages.map(
           (msg) => `${msg.type}: ${msg.message}`
         ),
-        resumeText: interview.resumeText,
+        resumeText: interview.resumeText, // Uses candidate resume
       };
 
       
       let question = "";
       let audio: Buffer | null = null;
       try{
-        // question = (await generateInterviewQuestion(context)) ?? "";TODO change the linke when gemini start working
-        question = "Tell me about yourself.";
+        question = (await generateInterviewQuestion(context)) ?? "";//TODO change the linke when groq start working
+        //question = "Tell me about yourself.";
         audio = await generateSpeech(question);
         
 
       } catch (error){
-       console.error("Gemini Error:", error);
+       console.error("Groq Error:", error);
 
        return res.status(503).json({
         success: false,
         message: "AI service is temporarily unavailable.Please try again later"
        });
       }
-      await prisma.interview.update({
-        
-        where: {
-          id: interviewId,
-        },
+//TODO remove this three console liness
+await prisma.interview.update({
 
-        data: {
-          previousQuestion: question ,
+  where: {
+    id: interviewId,
+  },
 
-          previousAnswer: transcript.text,
-
-          stage: "Technical",
-        },
-      });
+  data: {
+    previousQuestion: question,
+    previousAnswer: transcript.text,
+    stage: nextStage,
+    stageQuestionCount: questionCount,
+  },
+});
       await prisma.message.createMany({ // Saves both messages
 
   data: [
@@ -236,7 +341,126 @@ app.post("/api/v1/speak", async (req, res) => {
     });
   }
 });
+app.post("/api/v1/interview/start", async (req, res) => {
+  try {
+    const { interviewId } = req.body;
 
+    const interview = await prisma.interview.findUnique({
+      where: {
+        id: interviewId,
+      },
+    });
+
+    if (!interview) {
+      return res.status(404).json({
+        success: false,
+        message: "Interview not found",
+      });
+    }
+    if (!interview.isActive) {
+  return res.status(400).json({
+    success: false,
+    stopped: true,
+    message: "Interview has already been stopped.",
+  });
+}
+    const context: InterviewContext = {
+      candidateName: interview.candidateName ?? "",
+
+      role: "Full Stack Developer",
+      experience: "Fresher",
+      stage: interview.stage ?? "Introduction",
+      previousQuestion: "",
+      previousAnswer: "",
+      history: [],
+      resumeText: interview.resumeText,
+    };
+
+    const question = await generateInterviewQuestion(context);
+
+const audio = await generateSpeech(question);
+
+await prisma.interview.update({
+  where: {
+    id: interviewId,
+  },
+  data: {
+    previousQuestion: question,
+  },
+});
+
+await prisma.message.create({
+  data: {
+    interviewId,
+    message: question,
+    type: MessageType.Assistant,
+  },
+});
+
+return res.json({
+  success: true,
+  question,
+  audioGenerated: !!audio,
+});
+
+  } catch (err) {
+    console.error(err);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to start interview",
+    });
+  }
+});
+
+//TODO this is code for to stop the interview if we enter into  the previous page
+app.post("/api/v1/interview/stop", async (req, res) => {
+  console.log("STOP endpoint called");
+  console.log(req.body);
+    try {
+        const { interviewId } = req.body;
+        const messages = await prisma.message.findMany({
+    where: {
+        interviewId,
+        type: MessageType.User,
+    },
+});
+
+const questionsAnswered = messages.length;
+
+  await prisma.interview.update({
+    where: {
+        id: interviewId,
+    },
+    data: {
+        isActive: false,
+    },
+});
+
+if (questionsAnswered === 0) {
+    return res.json({
+        success: true,
+        completed: false,
+        questionsAnswered: 0,
+        message: "Interview ended before answering any questions.",
+    });
+}
+
+return res.json({
+    success: true,
+    completed: true,
+    questionsAnswered,
+    message: "Interview stopped successfully.",
+});
+    } catch (err) {
+        console.error(err);
+
+        res.status(500).json({
+            success: false,
+            message: "Failed to stop interview",
+        });
+    }
+});
 app.listen(3001, () => {
   console.log("Server running on port 3001");
 });

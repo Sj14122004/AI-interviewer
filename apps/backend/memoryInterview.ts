@@ -1,4 +1,5 @@
 export interface InterviewContext{
+     candidateName: string;
     role: string;
      experience: "Fresher" | "Experienced"; 
     stage: string;

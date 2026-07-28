@@ -1,0 +1,36 @@
+.status-card{
+    background:#111827;
+
+    border-radius:18px;
+
+    padding:25px;
+
+    color:white;
+
+    margin-top:30px;
+
+    text-align:center;
+}
+
+.status-card h3{
+    margin-bottom:20px;
+}
+
+.status-badge{
+
+    display:inline-block;
+
+    background:#2563eb;
+
+    padding:10px 20px;
+
+    border-radius:30px;
+
+    font-weight:600;
+
+    margin-bottom:15px;
+}
+
+.status-card p{
+    color:#9ca3af;
+}

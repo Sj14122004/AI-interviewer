@@ -11,66 +11,49 @@
  * Please import the `PrismaClient` class from the `client.ts` file instead.
  */
 
-import * as runtime from "@prisma/client/runtime/library"
+import * as runtime from "@prisma/client/runtime/client"
 import type * as Prisma from "./prismaNamespace.ts"
 
 
 const config: runtime.GetPrismaClientConfig = {
-  "generator": {
-    "name": "client",
-    "provider": {
-      "fromEnvVar": null,
-      "value": "prisma-client"
-    },
-    "output": {
-      "value": "C:\\Project\\my-turborepo\\apps\\backend\\generated\\prisma",
-      "fromEnvVar": null
-    },
-    "config": {
-      "engineType": "library"
-    },
-    "binaryTargets": [
-      {
-        "fromEnvVar": null,
-        "value": "windows",
-        "native": true
-      }
-    ],
-    "previewFeatures": [],
-    "sourceFilePath": "C:\\Project\\my-turborepo\\apps\\backend\\prisma\\schema.prisma",
-    "isCustomOutput": true
-  },
-  "relativePath": "../../prisma",
-  "clientVersion": "6.19.3",
-  "engineVersion": "c2990dca591cba766e3b7ef5d9e8a84796e47ab7",
-  "datasourceNames": [
-    "db"
-  ],
+  "previewFeatures": [],
+  "clientVersion": "7.9.1",
+  "engineVersion": "e922089b7d7502aff4249d5da3420f6fa55fc6ad",
   "activeProvider": "postgresql",
-  "postinstall": false,
-  "inlineDatasources": {
-    "db": {
-      "url": {
-        "fromEnvVar": "DATABASE_URL",
-        "value": null
-      }
-    }
-  },
-  "inlineSchema": "// This is your Prisma schema file,\n// learn more about it in the docs: https://pris.ly/d/prisma-schema\n\n// Get a free hosted Postgres database in seconds: `npx create-db`\n\ngenerator client {\n  provider = \"prisma-client\"\n  output   = \"../generated/prisma\"\n}\n\ndatasource db {\n  provider = \"postgresql\"\n  url      = env(\"DATABASE_URL\")\n}\n\nmodel Interview {\n  id               String          @id @default(uuid())\n  githubMetadata   Json\n  linkedinMetadata Json?\n  resumeText       String\n  status           InterviewStatus\n  score            Int?\n  conversations    Message[]\n  previousQuestion String? // Last AI question\n\n  previousAnswer String? // Last candidate answer\n\n  stage String? // Current interview stage\n}\n\nmodel Message {\n  id          String      @id @default(uuid())\n  message     String\n  type        MessageType\n  interviewId String\n  interview   Interview   @relation(fields: [interviewId], references: [id])\n}\n\nenum MessageType {\n  User\n  Assistant\n}\n\nenum InterviewStatus {\n  Pre\n  InProgress\n  Done\n}\n",
-  "inlineSchemaHash": "db8e8130d59781ff2f3aeea0a05475b66753a4c0509cd20de16835e659cf4470",
-  "copyEngine": true,
+  "inlineSchema": "generator client {\n  provider = \"prisma-client\"\n  output   = \"../generated/prisma\"\n}\n\ndatasource db {\n  provider = \"postgresql\"\n}\n\nmodel User {\n  id        String   @id @default(cuid())\n  name      String\n  email     String   @unique\n  password  String\n  createdAt DateTime @default(now())\n\n  interviews Interview[]\n}\n\nmodel Interview {\n  id String @id @default(uuid())\n\n  isActive      Boolean @default(true)\n  candidateName String?\n\n  githubMetadata   Json\n    resumeText String\n\n  status InterviewStatus\n\n  score Int?\n\n  previousQuestion String?\n  previousAnswer   String?\n\n  stage              String?\n  stageQuestionCount Int     @default(0)\n\n  // Relation with User\n  userId String?\n  user   User?   @relation(fields: [userId], references: [id], onDelete: Cascade)\n\n  conversations Message[]\n}\n\nmodel Message {\n  id      String      @id @default(uuid())\n  message String\n  type    MessageType\n\n  interviewId String\n  interview   Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)\n}\n\nenum MessageType {\n  User\n  Assistant\n}\n\nenum InterviewStatus {\n  Pre\n  InProgress\n  Done\n}\n",
   "runtimeDataModel": {
     "models": {},
     "enums": {},
     "types": {}
   },
-  "dirname": ""
+  "parameterizationSchema": {
+    "strings": [],
+    "graph": ""
+  }
 }
 
-config.runtimeDataModel = JSON.parse("{\"models\":{\"Interview\":{\"dbName\":null,\"schema\":null,\"fields\":[{\"name\":\"id\",\"kind\":\"scalar\",\"isList\":false,\"isRequired\":true,\"isUnique\":false,\"isId\":true,\"isReadOnly\":false,\"hasDefaultValue\":true,\"type\":\"String\",\"nativeType\":null,\"default\":{\"name\":\"uuid\",\"args\":[4]},\"isGenerated\":false,\"isUpdatedAt\":false},{\"name\":\"githubMetadata\",\"kind\":\"scalar\",\"isList\":false,\"isRequired\":true,\"isUnique\":false,\"isId\":false,\"isReadOnly\":false,\"hasDefaultValue\":false,\"type\":\"Json\",\"nativeType\":null,\"isGenerated\":false,\"isUpdatedAt\":false},{\"name\":\"linkedinMetadata\",\"kind\":\"scalar\",\"isList\":false,\"isRequired\":false,\"isUnique\":false,\"isId\":false,\"isReadOnly\":false,\"hasDefaultValue\":false,\"type\":\"Json\",\"nativeType\":null,\"isGenerated\":false,\"isUpdatedAt\":false},{\"name\":\"resumeText\",\"kind\":\"scalar\",\"isList\":false,\"isRequired\":true,\"isUnique\":false,\"isId\":false,\"isReadOnly\":false,\"hasDefaultValue\":false,\"type\":\"String\",\"nativeType\":null,\"isGenerated\":false,\"isUpdatedAt\":false},{\"name\":\"status\",\"kind\":\"enum\",\"isList\":false,\"isRequired\":true,\"isUnique\":false,\"isId\":false,\"isReadOnly\":false,\"hasDefaultValue\":false,\"type\":\"InterviewStatus\",\"nativeType\":null,\"isGenerated\":false,\"isUpdatedAt\":false},{\"name\":\"score\",\"kind\":\"scalar\",\"isList\":false,\"isRequired\":false,\"isUnique\":false,\"isId\":false,\"isReadOnly\":false,\"hasDefaultValue\":false,\"type\":\"Int\",\"nativeType\":null,\"isGenerated\":false,\"isUpdatedAt\":false},{\"name\":\"conversations\",\"kind\":\"object\",\"isList\":true,\"isRequired\":true,\"isUnique\":false,\"isId\":false,\"isReadOnly\":false,\"hasDefaultValue\":false,\"type\":\"Message\",\"nativeType\":null,\"relationName\":\"InterviewToMessage\",\"relationFromFields\":[],\"relationToFields\":[],\"isGenerated\":false,\"isUpdatedAt\":false},{\"name\":\"previousQuestion\",\"kind\":\"scalar\",\"isList\":false,\"isRequired\":false,\"isUnique\":false,\"isId\":false,\"isReadOnly\":false,\"hasDefaultValue\":false,\"type\":\"String\",\"nativeType\":null,\"isGenerated\":false,\"isUpdatedAt\":false},{\"name\":\"previousAnswer\",\"kind\":\"scalar\",\"isList\":false,\"isRequired\":false,\"isUnique\":false,\"isId\":false,\"isReadOnly\":false,\"hasDefaultValue\":false,\"type\":\"String\",\"nativeType\":null,\"isGenerated\":false,\"isUpdatedAt\":false},{\"name\":\"stage\",\"kind\":\"scalar\",\"isList\":false,\"isRequired\":false,\"isUnique\":false,\"isId\":false,\"isReadOnly\":false,\"hasDefaultValue\":false,\"type\":\"String\",\"nativeType\":null,\"isGenerated\":false,\"isUpdatedAt\":false}],\"primaryKey\":null,\"uniqueFields\":[],\"uniqueIndexes\":[],\"isGenerated\":false},\"Message\":{\"dbName\":null,\"schema\":null,\"fields\":[{\"name\":\"id\",\"kind\":\"scalar\",\"isList\":false,\"isRequired\":true,\"isUnique\":false,\"isId\":true,\"isReadOnly\":false,\"hasDefaultValue\":true,\"type\":\"String\",\"nativeType\":null,\"default\":{\"name\":\"uuid\",\"args\":[4]},\"isGenerated\":false,\"isUpdatedAt\":false},{\"name\":\"message\",\"kind\":\"scalar\",\"isList\":false,\"isRequired\":true,\"isUnique\":false,\"isId\":false,\"isReadOnly\":false,\"hasDefaultValue\":false,\"type\":\"String\",\"nativeType\":null,\"isGenerated\":false,\"isUpdatedAt\":false},{\"name\":\"type\",\"kind\":\"enum\",\"isList\":false,\"isRequired\":true,\"isUnique\":false,\"isId\":false,\"isReadOnly\":false,\"hasDefaultValue\":false,\"type\":\"MessageType\",\"nativeType\":null,\"isGenerated\":false,\"isUpdatedAt\":false},{\"name\":\"interviewId\",\"kind\":\"scalar\",\"isList\":false,\"isRequired\":true,\"isUnique\":false,\"isId\":false,\"isReadOnly\":true,\"hasDefaultValue\":false,\"type\":\"String\",\"nativeType\":null,\"isGenerated\":false,\"isUpdatedAt\":false},{\"name\":\"interview\",\"kind\":\"object\",\"isList\":false,\"isRequired\":true,\"isUnique\":false,\"isId\":false,\"isReadOnly\":false,\"hasDefaultValue\":false,\"type\":\"Interview\",\"nativeType\":null,\"relationName\":\"InterviewToMessage\",\"relationFromFields\":[\"interviewId\"],\"relationToFields\":[\"id\"],\"isGenerated\":false,\"isUpdatedAt\":false}],\"primaryKey\":null,\"uniqueFields\":[],\"uniqueIndexes\":[],\"isGenerated\":false}},\"enums\":{\"MessageType\":{\"values\":[{\"name\":\"User\",\"dbName\":null},{\"name\":\"Assistant\",\"dbName\":null}],\"dbName\":null},\"InterviewStatus\":{\"values\":[{\"name\":\"Pre\",\"dbName\":null},{\"name\":\"InProgress\",\"dbName\":null},{\"name\":\"Done\",\"dbName\":null}],\"dbName\":null}},\"types\":{}}")
-config.engineWasm = undefined
-config.compilerWasm = undefined
+config.runtimeDataModel = JSON.parse("{\"models\":{\"User\":{\"fields\":[{\"name\":\"id\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"name\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"email\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"password\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"createdAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"},{\"name\":\"interviews\",\"kind\":\"object\",\"type\":\"Interview\",\"relationName\":\"InterviewToUser\"}],\"dbName\":null},\"Interview\":{\"fields\":[{\"name\":\"id\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"isActive\",\"kind\":\"scalar\",\"type\":\"Boolean\"},{\"name\":\"candidateName\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"githubMetadata\",\"kind\":\"scalar\",\"type\":\"Json\"},{\"name\":\"resumeText\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"status\",\"kind\":\"enum\",\"type\":\"InterviewStatus\"},{\"name\":\"score\",\"kind\":\"scalar\",\"type\":\"Int\"},{\"name\":\"previousQuestion\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"previousAnswer\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"stage\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"stageQuestionCount\",\"kind\":\"scalar\",\"type\":\"Int\"},{\"name\":\"userId\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"user\",\"kind\":\"object\",\"type\":\"User\",\"relationName\":\"InterviewToUser\"},{\"name\":\"conversations\",\"kind\":\"object\",\"type\":\"Message\",\"relationName\":\"InterviewToMessage\"}],\"dbName\":null},\"Message\":{\"fields\":[{\"name\":\"id\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"message\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"type\",\"kind\":\"enum\",\"type\":\"MessageType\"},{\"name\":\"interviewId\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"interview\",\"kind\":\"object\",\"type\":\"Interview\",\"relationName\":\"InterviewToMessage\"}],\"dbName\":null}},\"enums\":{},\"types\":{}}")
+config.parameterizationSchema = {
+  strings: JSON.parse("[\"where\",\"orderBy\",\"cursor\",\"user\",\"interview\",\"conversations\",\"_count\",\"interviews\",\"User.findUnique\",\"User.findUniqueOrThrow\",\"User.findFirst\",\"User.findFirstOrThrow\",\"User.findMany\",\"data\",\"User.createOne\",\"User.createMany\",\"User.createManyAndReturn\",\"User.updateOne\",\"User.updateMany\",\"User.updateManyAndReturn\",\"create\",\"update\",\"User.upsertOne\",\"User.deleteOne\",\"User.deleteMany\",\"having\",\"_min\",\"_max\",\"User.groupBy\",\"User.aggregate\",\"Interview.findUnique\",\"Interview.findUniqueOrThrow\",\"Interview.findFirst\",\"Interview.findFirstOrThrow\",\"Interview.findMany\",\"Interview.createOne\",\"Interview.createMany\",\"Interview.createManyAndReturn\",\"Interview.updateOne\",\"Interview.updateMany\",\"Interview.updateManyAndReturn\",\"Interview.upsertOne\",\"Interview.deleteOne\",\"Interview.deleteMany\",\"_avg\",\"_sum\",\"Interview.groupBy\",\"Interview.aggregate\",\"Message.findUnique\",\"Message.findUniqueOrThrow\",\"Message.findFirst\",\"Message.findFirstOrThrow\",\"Message.findMany\",\"Message.createOne\",\"Message.createMany\",\"Message.createManyAndReturn\",\"Message.updateOne\",\"Message.updateMany\",\"Message.updateManyAndReturn\",\"Message.upsertOne\",\"Message.deleteOne\",\"Message.deleteMany\",\"Message.groupBy\",\"Message.aggregate\",\"AND\",\"OR\",\"NOT\",\"id\",\"message\",\"MessageType\",\"type\",\"interviewId\",\"equals\",\"in\",\"notIn\",\"not\",\"lt\",\"lte\",\"gt\",\"gte\",\"contains\",\"startsWith\",\"endsWith\",\"isActive\",\"candidateName\",\"githubMetadata\",\"resumeText\",\"InterviewStatus\",\"status\",\"score\",\"previousQuestion\",\"previousAnswer\",\"stage\",\"stageQuestionCount\",\"userId\",\"string_contains\",\"string_starts_with\",\"string_ends_with\",\"array_starts_with\",\"array_ends_with\",\"array_contains\",\"name\",\"email\",\"password\",\"createdAt\",\"every\",\"some\",\"none\",\"is\",\"isNot\",\"connectOrCreate\",\"upsert\",\"createMany\",\"set\",\"disconnect\",\"delete\",\"connect\",\"updateMany\",\"deleteMany\",\"increment\",\"decrement\",\"multiply\",\"divide\"]"),
+  graph: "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-ACBWAAB_ACBXAQB1ACFZAACAAVkiWgIAgQEAIVsBAH0AIVwBAH0AIV0BAH0AIV4CAIIBACFfAQB9ACFtAAADACBuAAADACAJBwAAegAgQAAAeAAwQQAABwAQQgAAeAAwQwEAdQAhZgEAdQAhZwEAdQAhaAEAdQAhaUAAeQAhCEhAAAAAAUlAAAAABEpAAAAABEtAAHMAIUxAAAAAAU1AAAAAAU5AAAAAAU9AAAAAAQNqAAADACBrAAADACBsAAADACASAwAAgwEAIAUAAIQBACBAAAB7ADBBAAADABBCAAB7ADBDAQB1ACFTIAB8ACFUAQB9ACFVAAB-ACBWAAB_ACBXAQB1ACFZAACAAVkiWgIAgQEAIVsBAH0AIVwBAH0AIV0BAH0AIV4CAIIBACFfAQB9ACECSCAAAAABSyAAbwAhC0gBAAAAAUkBAAAABUoBAAAABUsBAG0AIUwBAAAAAU0BAAAAAU4BAAAAAU8BAAAAAVABAAAAAVEBAAAAAVIBAAAAAQxIgAAAAAFLgAAAAAFMgAAAAAFNgAAAAAFOgAAAAAFPgAAAAAFgAQAAAAFhAQAAAAFiAQAAAAFjgAAAAAFkgAAAAAFlgAAAAAEMSIAAAAABS4AAAAABTIAAAAABTYAAAAABToAAAAABT4AAAAABYAEAAAABYQEAAAABYgEAAAABY4AAAAABZIAAAAABZYAAAAABBEgAAABZAkkAAABZCEoAAABZCEsAAGlZIghIAgAAAAFJAgAAAAVKAgAAAAVLAgBmACFMAgAAAAFNAgAAAAFOAgAAAAFPAgAAAAEISAIAAAABSQIAAAAESgIAAAAESwIAVwAhTAIAAAABTQIAAAABTgIAAAABTwIAAAABCwcAAHoAIEAAAHgAMEEAAAcAEEIAAHgAMEMBAHUAIWYBAHUAIWcBAHUAIWgBAHUAIWlAAHkAIW0AAAcAIG4AAAcAIANqAAAJACBrAAAJACBsAAAJACAAAAABcgEAAAABAXIAAABGAgUUAADEAQAgFQAAxwEAIG8AAMUBACBwAADGAQAgdQAABQAgAxQAAMQBACBvAADFAQAgdQAABQAgAAAAAAAAAXIgAAAAAQFyAQAAAAEBcgAAAFkCBXICAAAAAXgCAAAAAXkCAAAAAXoCAAAAAXsCAAAAAQVyAgAAAAF4AgAAAAF5AgAAAAF6AgAAAAF7AgAAAAEHFAAAvgEAIBUAAMIBACBvAAC_AQAgcAAAwQEAIHMAAAcAIHQAAAcAIHUAAAEAIAsUAACZAQAwFQAAngEAMG8AAJoBADBwAACbAQAwcQAAnAEAIHIAAJ0BADBzAACdAQAwdAAAnQEAMHUAAJ0BADB2AACfAQAwdwAAoAEAMANDAQAAAAFEAQAAAAFGAAAARgICAAAACwAgFAAApAEAIAMAAAALACAUAACkAQAgFQAAowEAIAENAADAAQAwCAQAAHcAIEAAAHQAMEEAAAkAEEIAAHQAMEMBAAAAAUQBAHUAIUYAAHZGIkcBAHUAIQIAAAALACANAACjAQAgAgAAAKEBACANAACiAQAgB0AAAKABADBBAAChAQAQQgAAoAEAMEMBAHUAIUQBAHUAIUYAAHZGIkcBAHUAIQdAAACgAQAwQQAAoQEAEEIAAKABADBDAQB1ACFEAQB1ACFGAAB2RiJHAQB1ACEDQwEAiAEAIUQBAIgBACFGAACJAUYiA0MBAIgBACFEAQCIAQAhRgAAiQFGIgNDAQAAAAFEAQAAAAFGAAAARgIDFAAAvgEAIG8AAL8BACB1AAABACAEFAAAmQEAMG8AAJoBADBxAACcAQAgdQAAnQEAMAAAAAFyQAAAAAELFAAArAEAMBUAALEBADBvAACtAQAwcAAArgEAMHEAAK8BACByAACwAQAwcwAAsAEAMHQAALABADB1AACwAQAwdgAAsgEAMHcAALMBADANBQAApgEAIEMBAAAAAVMgAAAAAVQBAAAAAVWAAAAAAVaAAAAAAVcBAAAAAVkAAABZAloCAAAAAVsBAAAAAVwBAAAAAV0BAAAAAV4CAAAAAQIAAAAFACAUAAC3AQAgAwAAAAUAIBQAALcBACAVAAC2AQAgAQ0AAL0BADASAwAAgwEAIAUAAIQBACBAAAB7ADBBAAADABBCAAB7ADBDAQAAAAFTIAB8ACFUAQB9ACFVAAB-ACBWAAB_ACBXAQB1ACFZAACAAVkiWgIAgQEAIVsBAH0AIVwBAH0AIV0BAH0AIV4CAIIBACFfAQB9ACECAAAABQAgDQAAtgEAIAIAAAC0AQAgDQAAtQEAIBBAAACzAQAwQQAAtAEAEEIAALMBADBDAQB1ACFTIAB8ACFUAQB9ACFVAAB-ACBWAAB_ACBXAQB1ACFZAACAAVkiWgIAgQEAIVsBAH0AIVwBAH0AIV0BAH0AIV4CAIIBACFfAQB9ACEQQAAAswEAMEEAALQBABBCAACzAQAwQwEAdQAhUyAAfAAhVAEAfQAhVQAAfgAgVgAAfwAgVwEAdQAhWQAAgAFZIloCAIEBACFbAQB9ACFcAQB9ACFdAQB9ACFeAgCCAQAhXwEAfQAhDEMBAIgBACFTIACSAQAhVAEAkwEAIVWAAAAAAVaAAAAAAVcBAIgBACFZAACUAVkiWgIAlQEAIVsBAJMBACFcAQCTAQAhXQEAkwEAIV4CAJYBACENBQAAmAEAIEMBAIgBACFTIACSAQAhVAEAkwEAIVWAAAAAAVaAAAAAAVcBAIgBACFZAACUAVkiWgIAlQEAIVsBAJMBACFcAQCTAQAhXQEAkwEAIV4CAJYBACENBQAApgEAIEMBAAAAAVMgAAAAAVQBAAAAAVWAAAAAAVaAAAAAAVcBAAAAAVkAAABZAloCAAAAAVsBAAAAAVwBAAAAAV0BAAAAAV4CAAAAAQQUAACsAQAwbwAArQEAMHEAAK8BACB1AACwAQAwAAkDAAC7AQAgBQAAvAEAIFQAAIwBACBWAACMAQAgWgAAjAEAIFsAAIwBACBcAACMAQAgXQAAjAEAIF8AAIwBACABBwAAuQEAIAAMQwEAAAABUyAAAAABVAEAAAABVYAAAAABVoAAAAABVwEAAAABWQAAAFkCWgIAAAABWwEAAAABXAEAAAABXQEAAAABXgIAAAABBUMBAAAAAWYBAAAAAWcBAAAAAWgBAAAAAWlAAAAAAQIAAAABACAUAAC-AQAgA0MBAAAAAUQBAAAAAUYAAABGAgMAAAAHACAUAAC-AQAgFQAAwwEAIAcAAAAHACANAADDAQAgQwEAiAEAIWYBAIgBACFnAQCIAQAhaAEAiAEAIWlAAKoBACEFQwEAiAEAIWYBAIgBACFnAQCIAQAhaAEAiAEAIWlAAKoBACEOAwAApQEAIEMBAAAAAVMgAAAAAVQBAAAAAVWAAAAAAVaAAAAAAVcBAAAAAVkAAABZAloCAAAAAVsBAAAAAVwBAAAAAV0BAAAAAV4CAAAAAV8BAAAAAQIAAAAFACAUAADEAQAgAwAAAAMAIBQAAMQBACAVAADIAQAgEAAAAAMAIAMAAJcBACANAADIAQAgQwEAiAEAIVMgAJIBACFUAQCTAQAhVYAAAAABVoAAAAABVwEAiAEAIVkAAJQBWSJaAgCVAQAhWwEAkwEAIVwBAJMBACFdAQCTAQAhXgIAlgEAIV8BAJMBACEOAwAAlwEAIEMBAIgBACFTIACSAQAhVAEAkwEAIVWAAAAAAVaAAAAAAVcBAIgBACFZAACUAVkiWgIAlQEAIVsBAJMBACFcAQCTAQAhXQEAkwEAIV4CAJYBACFfAQCTAQAhAgYABQcGAgMDCAEFDAMGAAQBBAACAQUNAAEHDgAAAAADBgAKGgALGwAMAAAAAwYAChoACxsADAEDLwEBAzUBBQYAERoAFBsAFSwAEi0AEwAAAAAABQYAERoAFBsAFSwAEi0AEwEEAAIBBAACAwYAGhoAGxsAHAAAAAMGABoaABsbABwIAgEJDwEKEQELEgEMEwEOFQEPFwYQGAcRGgESHAYTHQgWHgEXHwEYIAYcIwkdJA0eJQIfJgIgJwIhKAIiKQIjKwIkLQYlLg4mMQInMwYoNA8pNgIqNwIrOAYuOxAvPBYwPQMxPgMyPwMzQAM0QQM1QwM2RQY3Rhc4SAM5SgY6Sxg7TAM8TQM9TgY-URk_Uh0"
+}
 
+async function decodeBase64AsWasm(wasmBase64: string): Promise<WebAssembly.Module> {
+  const { Buffer } = await import('node:buffer')
+  const wasmArray = Buffer.from(wasmBase64, 'base64')
+  return new WebAssembly.Module(wasmArray)
+}
+
+config.compilerWasm = {
+  getRuntime: async () => await import("@prisma/client/runtime/query_compiler_fast_bg.postgresql.mjs"),
+
+  getQueryCompilerWasmModule: async () => {
+    const { wasm } = await import("@prisma/client/runtime/query_compiler_fast_bg.postgresql.wasm-base64.mjs")
+    return await decodeBase64AsWasm(wasm)
+  },
+
+  importName: "./query_compiler_fast_bg.js"
+}
 
 
 
@@ -84,12 +67,14 @@ export interface PrismaClientConstructor {
    * Type-safe database client for TypeScript
    * @example
    * ```
-   * const prisma = new PrismaClient()
-   * // Fetch zero or more Interviews
-   * const interviews = await prisma.interview.findMany()
+   * const prisma = new PrismaClient({
+   *   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL })
+   * })
+   * // Fetch zero or more Users
+   * const users = await prisma.user.findMany()
    * ```
    * 
-   * Read more in our [docs](https://www.prisma.io/docs/reference/tools-and-interfaces/prisma-client).
+   * Read more in our [docs](https://pris.ly/d/client).
    */
 
   new <
@@ -97,7 +82,7 @@ export interface PrismaClientConstructor {
     LogOpts extends LogOptions<Options> = LogOptions<Options>,
     OmitOpts extends Prisma.PrismaClientOptions['omit'] = Options extends { omit: infer U } ? U : Prisma.PrismaClientOptions['omit'],
     ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs
-  >(options?: Prisma.Subset<Options, Prisma.PrismaClientOptions> ): PrismaClient<LogOpts, OmitOpts, ExtArgs>
+  >(options: Prisma.PrismaClientConstructorArgs<Options>): PrismaClient<LogOpts, OmitOpts, ExtArgs>
 }
 
 /**
@@ -106,12 +91,14 @@ export interface PrismaClientConstructor {
  * Type-safe database client for TypeScript
  * @example
  * ```
- * const prisma = new PrismaClient()
- * // Fetch zero or more Interviews
- * const interviews = await prisma.interview.findMany()
+ * const prisma = new PrismaClient({
+ *   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL })
+ * })
+ * // Fetch zero or more Users
+ * const users = await prisma.user.findMany()
  * ```
  * 
- * Read more in our [docs](https://www.prisma.io/docs/reference/tools-and-interfaces/prisma-client).
+ * Read more in our [docs](https://pris.ly/d/client).
  */
 
 export interface PrismaClient<
@@ -140,7 +127,7 @@ export interface PrismaClient<
    * const result = await prisma.$executeRaw`UPDATE User SET cool = ${true} WHERE email = ${'user@email.com'};`
    * ```
    *
-   * Read more in our [docs](https://www.prisma.io/docs/reference/tools-and-interfaces/prisma-client/raw-database-access).
+   * Read more in our [docs](https://pris.ly/d/raw-queries).
    */
   $executeRaw<T = unknown>(query: TemplateStringsArray | Prisma.Sql, ...values: any[]): Prisma.PrismaPromise<number>;
 
@@ -152,7 +139,7 @@ export interface PrismaClient<
    * const result = await prisma.$executeRawUnsafe('UPDATE User SET cool = $1 WHERE email = $2 ;', true, 'user@email.com')
    * ```
    *
-   * Read more in our [docs](https://www.prisma.io/docs/reference/tools-and-interfaces/prisma-client/raw-database-access).
+   * Read more in our [docs](https://pris.ly/d/raw-queries).
    */
   $executeRawUnsafe<T = unknown>(query: string, ...values: any[]): Prisma.PrismaPromise<number>;
 
@@ -163,7 +150,7 @@ export interface PrismaClient<
    * const result = await prisma.$queryRaw`SELECT * FROM User WHERE id = ${1} OR email = ${'user@email.com'};`
    * ```
    *
-   * Read more in our [docs](https://www.prisma.io/docs/reference/tools-and-interfaces/prisma-client/raw-database-access).
+   * Read more in our [docs](https://pris.ly/d/raw-queries).
    */
   $queryRaw<T = unknown>(query: TemplateStringsArray | Prisma.Sql, ...values: any[]): Prisma.PrismaPromise<T>;
 
@@ -175,7 +162,7 @@ export interface PrismaClient<
    * const result = await prisma.$queryRawUnsafe('SELECT * FROM User WHERE id = $1 OR email = $2;', 1, 'user@email.com')
    * ```
    *
-   * Read more in our [docs](https://www.prisma.io/docs/reference/tools-and-interfaces/prisma-client/raw-database-access).
+   * Read more in our [docs](https://pris.ly/d/raw-queries).
    */
   $queryRawUnsafe<T = unknown>(query: string, ...values: any[]): Prisma.PrismaPromise<T>;
 
@@ -191,18 +178,27 @@ export interface PrismaClient<
    * ])
    * ```
    * 
-   * Read more in our [docs](https://www.prisma.io/docs/concepts/components/prisma-client/transactions).
+   * Read more in our [docs](https://www.prisma.io/docs/orm/prisma-client/queries/transactions).
    */
-  $transaction<P extends Prisma.PrismaPromise<any>[]>(arg: [...P], options?: { isolationLevel?: Prisma.TransactionIsolationLevel }): runtime.Types.Utils.JsPromise<runtime.Types.Utils.UnwrapTuple<P>>
+  $transaction<P extends Prisma.PrismaPromise<any>[]>(arg: [...P], options?: { maxWait?: number, timeout?: number, isolationLevel?: Prisma.TransactionIsolationLevel }): runtime.Types.Utils.JsPromise<runtime.Types.Utils.UnwrapTuple<P>>
 
   $transaction<R>(fn: (prisma: Omit<PrismaClient, runtime.ITXClientDenyList>) => runtime.Types.Utils.JsPromise<R>, options?: { maxWait?: number, timeout?: number, isolationLevel?: Prisma.TransactionIsolationLevel }): runtime.Types.Utils.JsPromise<R>
-
 
   $extends: runtime.Types.Extensions.ExtendsHook<"extends", Prisma.TypeMapCb<OmitOpts>, ExtArgs, runtime.Types.Utils.Call<Prisma.TypeMapCb<OmitOpts>, {
     extArgs: ExtArgs
   }>>
 
       /**
+   * `prisma.user`: Exposes CRUD operations for the **User** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more Users
+    * const users = await prisma.user.findMany()
+    * ```
+    */
+  get user(): Prisma.UserDelegate<ExtArgs, { omit: OmitOpts }>;
+
+  /**
    * `prisma.interview`: Exposes CRUD operations for the **Interview** model.
     * Example usage:
     * ```ts
@@ -223,7 +219,6 @@ export interface PrismaClient<
   get message(): Prisma.MessageDelegate<ExtArgs, { omit: OmitOpts }>;
 }
 
-export function getPrismaClientClass(dirname: string): PrismaClientConstructor {
-  config.dirname = dirname
+export function getPrismaClientClass(): PrismaClientConstructor {
   return runtime.getPrismaClient(config) as unknown as PrismaClientConstructor
 }

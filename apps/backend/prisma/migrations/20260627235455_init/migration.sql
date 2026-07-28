@@ -8,7 +8,6 @@ CREATE TYPE "InterviewStatus" AS ENUM ('Pre', 'InProgress', 'Done');
 CREATE TABLE "Interview" (
     "id" TEXT NOT NULL,
     "githubMetadata" JSONB NOT NULL,
-    "linkedinMetadata" JSONB,
     "resumeText" TEXT NOT NULL,
     "status" "InterviewStatus" NOT NULL,
     "score" INTEGER,
