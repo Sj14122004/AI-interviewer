@@ -1,0 +1,46 @@
+.app-layout {
+    display: flex;
+    min-height: 100vh;
+}
+
+.page-content {
+    flex: 1;
+    transition: margin-left .3s;
+}
+
+.menu-btn {
+    position: fixed;
+    top: 20px;
+    left: 20px;
+
+    width: 42px;
+    height: 42px;
+
+    border: none;
+    border-radius: 10px;
+
+    background: #dddbdb;
+    /* color: white; */
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    cursor: pointer;
+    z-index: 2000;
+
+    transition: all 0.3s ease;
+}
+
+.menu-btn:hover {
+    background: #2b2b2b;
+}
+
+.menu-btn svg {
+    width: 22px;
+    height: 22px;
+}
+.menu-btn.open {
+    margin-top: 10px;
+    left: 220px;   /* adjust to your sidebar width */
+}

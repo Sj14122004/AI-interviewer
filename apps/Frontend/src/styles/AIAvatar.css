@@ -1,0 +1,70 @@
+.ai-avatar-card{
+    background:#111827;
+    border-radius:20px;
+
+    padding:50px;
+
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+
+    color:white;
+
+    margin-bottom:30px;
+}
+
+.ai-avatar {
+  width: 160px;
+  height: 160px;
+
+  border-radius: 50%;
+
+  background: radial-gradient(circle, #3b82f6, #1d4ed8);
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  margin-bottom: 25px;
+
+  box-shadow:
+    0 0 25px rgba(59,130,246,.6),
+    0 0 60px rgba(59,130,246,.35);
+
+  animation: pulse 2.5s infinite ease-in-out;
+}
+
+.ai-avatar-card h2{
+    margin:10px 0;
+}
+
+.ai-avatar-card p{
+    color:#9ca3af;
+}
+
+.ai-core{
+    width:70px;
+    height:70px;
+
+    border-radius:50%;
+
+    background:white;
+
+    opacity:.9;
+}
+
+@keyframes pulse{
+
+    0%{
+        transform:scale(1);
+    }
+
+    50%{
+        transform:scale(1.08);
+    }
+
+    100%{
+        transform:scale(1);
+    }
+
+}
