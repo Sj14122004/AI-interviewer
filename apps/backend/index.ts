@@ -13,6 +13,7 @@ import { MessageType } from "./generated/prisma/client";
 import { getNextStage } from "./interviewStage"; // Stage transition helper
 import { generateSpeech } from "./kokoro";
 import { extractCandidateName } from "./resumeParser";
+import { generateInterviewAnalytics } from "./groq";
 const app = express();
 
 const upload = multer({
@@ -445,6 +446,55 @@ if (questionsAnswered === 0) {
         message: "Interview ended before answering any questions.",
     });
 }
+
+const conversationMessages = await prisma.message.findMany({
+    where: {
+        interviewId,
+    },
+    orderBy: {
+        id: "asc",
+    },
+});
+
+const conversation = conversationMessages
+  .map((msg) => {
+    const speaker =
+      msg.type === MessageType.Assistant
+        ? "Interviewer"
+        : "Candidate";
+
+    return `${speaker}: ${msg.message}`;
+  })
+  .join("\n\n");
+
+const analytics = await generateInterviewAnalytics(conversation);
+
+console.log(analytics);
+
+await prisma.interviewAnalytics.create({
+  data: {
+    interviewId,
+
+    overallScore: analytics.overallScore,
+    technicalScore: analytics.technicalScore,
+    communicationScore: analytics.communicationScore,
+    confidenceScore: analytics.confidenceScore,
+    problemSolvingScore: analytics.problemSolvingScore,
+
+    strengths: analytics.strengths,
+    improvements: analytics.improvements,
+
+    feedback: analytics.feedback,
+  },
+});
+
+return res.json({
+    success: true,
+    completed: true,
+    questionsAnswered,
+    analytics,
+    message: "Interview stopped successfully.",
+});
 
 return res.json({
     success: true,
