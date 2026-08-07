@@ -28,6 +28,11 @@ export type User = Prisma.UserModel
  */
 export type Interview = Prisma.InterviewModel
 /**
+ * Model InterviewAnalytics
+ * 
+ */
+export type InterviewAnalytics = Prisma.InterviewAnalyticsModel
+/**
  * Model Message
  * 
  */

@@ -399,6 +399,7 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 export const ModelName = {
   User: 'User',
   Interview: 'Interview',
+  InterviewAnalytics: 'InterviewAnalytics',
   Message: 'Message'
 } as const
 
@@ -415,7 +416,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "interview" | "message"
+    modelProps: "user" | "interview" | "interviewAnalytics" | "message"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -567,6 +568,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    InterviewAnalytics: {
+      payload: Prisma.$InterviewAnalyticsPayload<ExtArgs>
+      fields: Prisma.InterviewAnalyticsFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.InterviewAnalyticsFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterviewAnalyticsPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.InterviewAnalyticsFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterviewAnalyticsPayload>
+        }
+        findFirst: {
+          args: Prisma.InterviewAnalyticsFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterviewAnalyticsPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.InterviewAnalyticsFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterviewAnalyticsPayload>
+        }
+        findMany: {
+          args: Prisma.InterviewAnalyticsFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterviewAnalyticsPayload>[]
+        }
+        create: {
+          args: Prisma.InterviewAnalyticsCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterviewAnalyticsPayload>
+        }
+        createMany: {
+          args: Prisma.InterviewAnalyticsCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.InterviewAnalyticsCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterviewAnalyticsPayload>[]
+        }
+        delete: {
+          args: Prisma.InterviewAnalyticsDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterviewAnalyticsPayload>
+        }
+        update: {
+          args: Prisma.InterviewAnalyticsUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterviewAnalyticsPayload>
+        }
+        deleteMany: {
+          args: Prisma.InterviewAnalyticsDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.InterviewAnalyticsUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.InterviewAnalyticsUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterviewAnalyticsPayload>[]
+        }
+        upsert: {
+          args: Prisma.InterviewAnalyticsUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterviewAnalyticsPayload>
+        }
+        aggregate: {
+          args: Prisma.InterviewAnalyticsAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateInterviewAnalytics>
+        }
+        groupBy: {
+          args: Prisma.InterviewAnalyticsGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.InterviewAnalyticsGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.InterviewAnalyticsCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.InterviewAnalyticsCountAggregateOutputType> | number
+        }
+      }
+    }
     Message: {
       payload: Prisma.$MessagePayload<ExtArgs>
       fields: Prisma.MessageFieldRefs
@@ -709,11 +784,29 @@ export const InterviewScalarFieldEnum = {
 export type InterviewScalarFieldEnum = (typeof InterviewScalarFieldEnum)[keyof typeof InterviewScalarFieldEnum]
 
 
+export const InterviewAnalyticsScalarFieldEnum = {
+  id: 'id',
+  interviewId: 'interviewId',
+  overallScore: 'overallScore',
+  technicalScore: 'technicalScore',
+  communicationScore: 'communicationScore',
+  confidenceScore: 'confidenceScore',
+  problemSolvingScore: 'problemSolvingScore',
+  strengths: 'strengths',
+  improvements: 'improvements',
+  feedback: 'feedback',
+  createdAt: 'createdAt'
+} as const
+
+export type InterviewAnalyticsScalarFieldEnum = (typeof InterviewAnalyticsScalarFieldEnum)[keyof typeof InterviewAnalyticsScalarFieldEnum]
+
+
 export const MessageScalarFieldEnum = {
   id: 'id',
   message: 'message',
   type: 'type',
-  interviewId: 'interviewId'
+  interviewId: 'interviewId',
+  createdAt: 'createdAt'
 } as const
 
 export type MessageScalarFieldEnum = (typeof MessageScalarFieldEnum)[keyof typeof MessageScalarFieldEnum]
@@ -732,14 +825,6 @@ export const JsonNullValueInput = {
 } as const
 
 export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
-
-
-export const NullableJsonNullValueInput = {
-  DbNull: DbNull,
-  JsonNull: JsonNull
-} as const
-
-export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
 
 
 export const QueryMode = {
@@ -1030,6 +1115,7 @@ export type PrismaClientOptions = PrismaClientOptionsWithAccelerateUrl | PrismaC
 export type GlobalOmitConfig = {
   user?: Prisma.UserOmit
   interview?: Prisma.InterviewOmit
+  interviewAnalytics?: Prisma.InterviewAnalyticsOmit
   message?: Prisma.MessageOmit
 }
 

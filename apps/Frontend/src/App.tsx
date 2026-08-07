@@ -10,7 +10,7 @@ import { Toaster } from "sonner";
 import Home from "./components/Home";
 import Faq from "./components/Faq";
 import Contact from "./components/Contact";
-import { BrowserRouter, Routes, Route } from "react-router";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 export function App() {
   const [page, setPage] = useState <"form" | "interview" | "result" > ("form");
   return (

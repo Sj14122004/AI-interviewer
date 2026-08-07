@@ -205,3 +205,90 @@ GENERAL RULES
 
 return response.choices?.[0]?.message?.content ?? "";
 }
+
+export async function generateInterviewAnalytics(
+  conversation: string
+) {
+  const prompt = `
+You are a Senior Software Engineering Interviewer.
+
+You have completed interviewing a software engineering candidate.
+
+Based ONLY on the interview conversation below, evaluate the candidate.
+
+Return ONLY valid JSON.
+
+Schema:
+
+{
+  "overallScore": 0,
+  "technicalScore": 0,
+  "communicationScore": 0,
+  "confidenceScore": 0,
+  "problemSolvingScore": 0,
+  "strengths": [],
+  "improvements": [],
+  "feedback": ""
+}
+
+Evaluation Guidelines
+
+Technical Score:
+- Accuracy
+- Depth
+- Knowledge
+- Coding concepts
+
+Communication Score:
+- Clarity
+- Fluency
+- Structure
+
+Confidence Score:
+- Confidence
+- Hesitation
+- Explanation ability
+
+Problem Solving Score:
+- Logical thinking
+- Analytical skills
+- Approach
+
+Rules:
+- Return ONLY valid JSON.
+- Do NOT use markdown.
+- Do NOT wrap the JSON inside code blocks.
+- Be strict.
+- Do not give everyone high scores.
+- Strengths and improvements must be based on the interview.
+- Feedback should be between 3 and 5 sentences.
+
+Interview Conversation:
+
+${conversation}
+`;
+
+  const response = await client.chat.completions.create({
+    model: "llama-3.3-70b-versatile",
+    messages: [
+      {
+        role: "user",
+        content: prompt,
+      },
+    ],
+    temperature: 0.3,
+  });
+
+  const content = response.choices[0]?.message?.content;
+
+  if (!content) {
+    throw new Error("Groq returned an empty response.");
+  }
+
+  try {
+    return JSON.parse(content);
+  } catch (err) {
+    console.error("Invalid JSON returned by Groq:", content);
+    throw err;
+  }
+}

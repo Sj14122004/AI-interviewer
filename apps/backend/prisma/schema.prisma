@@ -43,6 +43,28 @@ model Interview {
   user               User? @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   conversations      Message[]
+
+  analytics          InterviewAnalytics?
+}
+
+model InterviewAnalytics {
+  id                   String   @id @default(cuid())
+
+  interviewId          String   @unique
+  interview            Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+
+  overallScore         Int
+  technicalScore       Int
+  communicationScore   Int
+  confidenceScore      Int
+  problemSolvingScore  Int
+
+  strengths            Json
+  improvements         Json
+
+  feedback             String
+
+  createdAt            DateTime @default(now())
 }
 
 model Message {
@@ -52,6 +74,7 @@ model Message {
 
   interviewId   String
   interview     Interview   @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+  createdAt     DateTime @default(now())
 }
 
 enum MessageType {

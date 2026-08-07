@@ -53,6 +53,7 @@ export const AnyNull = runtime.AnyNull
 export const ModelName = {
   User: 'User',
   Interview: 'Interview',
+  InterviewAnalytics: 'InterviewAnalytics',
   Message: 'Message'
 } as const
 
@@ -101,11 +102,29 @@ export const InterviewScalarFieldEnum = {
 export type InterviewScalarFieldEnum = (typeof InterviewScalarFieldEnum)[keyof typeof InterviewScalarFieldEnum]
 
 
+export const InterviewAnalyticsScalarFieldEnum = {
+  id: 'id',
+  interviewId: 'interviewId',
+  overallScore: 'overallScore',
+  technicalScore: 'technicalScore',
+  communicationScore: 'communicationScore',
+  confidenceScore: 'confidenceScore',
+  problemSolvingScore: 'problemSolvingScore',
+  strengths: 'strengths',
+  improvements: 'improvements',
+  feedback: 'feedback',
+  createdAt: 'createdAt'
+} as const
+
+export type InterviewAnalyticsScalarFieldEnum = (typeof InterviewAnalyticsScalarFieldEnum)[keyof typeof InterviewAnalyticsScalarFieldEnum]
+
+
 export const MessageScalarFieldEnum = {
   id: 'id',
   message: 'message',
   type: 'type',
-  interviewId: 'interviewId'
+  interviewId: 'interviewId',
+  createdAt: 'createdAt'
 } as const
 
 export type MessageScalarFieldEnum = (typeof MessageScalarFieldEnum)[keyof typeof MessageScalarFieldEnum]
@@ -124,14 +143,6 @@ export const JsonNullValueInput = {
 } as const
 
 export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
-
-
-export const NullableJsonNullValueInput = {
-  DbNull: DbNull,
-  JsonNull: JsonNull
-} as const
-
-export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
 
 
 export const QueryMode = {

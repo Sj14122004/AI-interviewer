@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router-dom";
 import "../../styles/Interview.css";
 import Header from "../interview/Header";
 import AIAvatar from "../interview/AIAvatar";
