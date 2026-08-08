@@ -18,7 +18,10 @@ export default function Layout() {
     {sidebarOpen ? <X size={22} /> : <Menu size={22} />}
 </button>
 
-      <Sidebar open={sidebarOpen} />
+      <Sidebar
+        open={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+      />
 
       <main className="page-content">
         <Outlet />

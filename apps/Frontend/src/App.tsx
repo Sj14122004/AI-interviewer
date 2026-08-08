@@ -11,6 +11,10 @@ import Home from "./components/Home";
 import Faq from "./components/Faq";
 import Contact from "./components/Contact";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import Analytics from "./components/Analytics";
+import AnalyticsDetail from "./components/AnalyticsDetail";
+import ConversationHistory from "./components/ConversationHistory"
+import ConversationDetail from "./components/ConversationDetail";
 export function App() {
   const [page, setPage] = useState <"form" | "interview" | "result" > ("form");
   return (
@@ -21,6 +25,10 @@ export function App() {
           <Route path="/interview" element={<Form />} />
           <Route path="/interview/:id" element={<Interview />} />
           <Route path="/result/:id" element={<Result />} />
+          <Route path="/analytics" element={<Analytics />} />
+          <Route path="/analytics/:id" element={<AnalyticsDetail />} />
+          <Route path="/conversation-history" element={<ConversationHistory />} />
+          <Route path="/conversation-history/:id" element={<ConversationDetail />} />
           <Route path="/faq" element={<Faq />} />
           <Route path="/contact" element={<Contact />} />
         </Route>

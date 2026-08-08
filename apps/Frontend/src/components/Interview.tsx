@@ -1,5 +1,4 @@
 import { useNavigate, useParams } from "react-router-dom";
-import "../../styles/Interview.css";
 import Header from "../interview/Header";
 import AIAvatar from "../interview/AIAvatar";
 import RecordButton from "../interview/RecordButton";
@@ -11,7 +10,7 @@ export function Interview() {
   const navigate = useNavigate();
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
-  
+  const [startingInterview, setStartingInterview] = useState(true);
   const [showRefreshModal, setShowRefreshModal] = useState(false);
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
@@ -23,58 +22,67 @@ export function Interview() {
   const interviewEndedRef = useRef(false);
 
   useEffect(() => {
-    async function startInterview() {
-    const controller = new AbortController();
-    controllerRef.current = controller;
-    try{ const response = await fetch(
-    "http://localhost:3001/api/v1/interview/start",
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      signal: controller.signal,
-      body: JSON.stringify({
-        interviewId: id,
-      }),
-    }
-  );
- 
-  const data = await response.json();
+async function startInterview() {
+  try {
+    setStartingInterview(true);
 
- 
-if (!response.ok || data.stopped) {
-  navigate("/", { replace: true });
-  return;
-}
-  const speakResponse = await fetch(
-  "http://localhost:3001/api/v1/speak",
-  {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    signal: controllerRef.current?.signal,
-    body: JSON.stringify({
-      text: data.question,
-    }),
-  }
-);
+    // 1. Call backend
+    const response = await fetch(
+      "http://localhost:3001/api/v1/interview/start",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          interviewId: id,
+        }),
+        signal: controllerRef.current?.signal,
+      }
+    );
 
-  const audioBlob = await speakResponse.blob();
-const audioUrl = URL.createObjectURL(audioBlob);
+    const data = await response.json();
 
-audioRef.current = new Audio(audioUrl);
-setTimerRunning(true);
+    if (interviewEndedRef.current) return;
+
+    // 2. Generate/play first question audio
+    const speakResponse = await fetch(
+      "http://localhost:3001/api/v1/speak",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          text: data.question,
+        }),
+        signal: controllerRef.current?.signal,
+      }
+    );
+
+    const audioBlob = await speakResponse.blob();
+
+    if (interviewEndedRef.current) return;
+
+    const audioUrl = URL.createObjectURL(audioBlob);
+
+    audioRef.current = new Audio(audioUrl);
+
 await audioRef.current.play();
-  
-}catch (err) {
+
+// Loading is finished
+setStartingInterview(false);
+
+// Start timer
+setTimerRunning(true);
+
+  } catch (err) {
     if (err instanceof Error && err.name === "AbortError") {
-      console.log("Interview start aborted.");
       return;
     }
 
-    console.error("Start interview error:", err);
+    console.error("START INTERVIEW ERROR:", err);
+    setStartingInterview(false);
   }
 }
     async function setupMic() {
@@ -290,91 +298,95 @@ const timer = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(
 const status = recording ? "🎤 Listening..." : "🟢 Waiting to Start";
 return (
   <>
+    {/* ============================= */}
+    {/* LEAVE INTERVIEW WARNING */}
+    {/* ============================= */}
+
     {showLeaveWarning && (
-  <div className="leave-overlay">
-    <div className="leave-modal">
+      <div className="leave-warning-overlay">
+        <div className="leave-warning-modal">
 
-  <div className="leave-icon">
-    ⚠️
-  </div>
+          <div className="leave-icon">⚠️</div>
 
-  <h2>Leave Interview?</h2>
+          <h2>Leave Interview?</h2>
 
-  <p>
-    Your interview will end immediately.
-    <br />
-    You won't be able to continue later.
-  </p>
+          <p>
+            Are you sure you want to leave the interview?
+            <br />
+            Your interview progress will be saved.
+          </p>
 
-  <div className="leave-note">
-    Your responses will be saved automatically.
-  </div>
+          <div className="leave-buttons">
 
-  <div className="leave-buttons">
+            <button
+              className="stay-btn"
+              onClick={stayInterview}
+            >
+              Continue Interview
+            </button>
 
-    <button
-      className="stay-btn"
-      onClick={stayInterview}
-    >
-      Continue Interview
-    </button>
+            <button
+              className="leave-btn"
+              onClick={leaveInterview}
+            >
+              End Interview
+            </button>
 
-    <button
-      className="leave-btn"
-      onClick={leaveInterview}
-    >
-      End Interview
-    </button>
+          </div>
+        </div>
+      </div>
+    )}
 
-  </div>
+    {/* ============================= */}
+    {/* STARTING INTERVIEW LOADER */}
+    {/* ============================= */}
 
-</div>
-  </div>
-)}
-{showRefreshModal && (
-  <div className="leave-overlay">
-    <div className="leave-modal">
+    {startingInterview ? (
+      <div className="interview-loading">
 
-      <div className="leave-icon">❌</div>
+        <div className="loading-spinner"></div>
 
-      <h2>Interview Terminated</h2>
+        <h2>Preparing your interview...</h2>
 
-      <p>
-        Refreshing the page is not allowed.
-        <br />
-        Your interview has ended.
-      </p>
+        <p>
+          AI interviewer is getting ready.
+        </p>
 
-      <button
-        onClick={() => navigate("/", { replace: true })}
-      >
-        Go to Home
-      </button>
+      </div>
+    ) : (
 
-    </div>
-  </div>
-)}
+      /* ============================= */
+      /* NORMAL INTERVIEW PAGE */
+      /* ============================= */
 
-    <div className="interview-page">
+      <div className="interview-page">
 
-    <Header timer={timer} />
+        {/* Header + Timer */}
+        <Header timer={timer} />
 
-    <AIAvatar />
+        {/* AI Avatar */}
+        <AIAvatar />
 
-    <StatusCard status={status} />
+        {/* Recording Status */}
+        <StatusCard status={status} />
 
-    <RecordButton
-      recording={recording}
-      onStart={startRecording}
-      onStop={stopRecording}
-    />
-      <button
-  className="end-interview-btn"
-  onClick={() => setShowLeaveWarning(true)}
->
-  End Interview
-</button>
-    </div>
+        {/* Recording Button */}
+        <RecordButton
+          recording={recording}
+          onStart={startRecording}
+          onStop={stopRecording}
+        />
+
+        {/* End Interview */}
+        <button
+          className="end-interview-btn"
+          onClick={() => setShowLeaveWarning(true)}
+        >
+          End Interview
+        </button>
+
+      </div>
+    )}
   </>
 );
 }

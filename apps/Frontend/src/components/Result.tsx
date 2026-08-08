@@ -1,4 +1,5 @@
 import { useLocation, useNavigate } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import "../styles/Result.css";
 
 export function Result() {
@@ -7,6 +8,7 @@ const location = useLocation();
 
 const completed = location.state?.completed ?? false;
 const questionsAnswered = location.state?.questionsAnswered ?? 0;
+const { id } = useParams();
 if (!completed) {
   return (
     <div className="result-page">
@@ -35,11 +37,11 @@ if (!completed) {
 
         <div className="result-buttons">
           <button onClick={() => navigate("/")}>
-            Start New Interview
+            Home
           </button>
 
-          <button onClick={() => navigate("/dashboard")}>
-            Dashboard
+          <button onClick={() => navigate(`/analytics/${id}`)}>
+            Analytics
           </button>
         </div>
 
@@ -143,9 +145,9 @@ if (!completed) {
         <div className="result-buttons">
 
           <button
-            onClick={() => navigate("/dashboard")}
+            onClick={() => navigate("/")}
           >
-            Dashboard
+            Home
           </button>
 
           <button
