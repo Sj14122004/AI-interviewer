@@ -1,20 +1,22 @@
-
-import type { InterviewContext } from "./memoryInterview"; // Imports interview context
+import type { InterviewContext } from "./memoryInterview";
 import Groq from "groq-sdk";
+
 const client = new Groq({
   apiKey: process.env.GROQ_API_KEY!,
 });
 
 
+// =====================================================
+// GENERATE NEXT INTERVIEW QUESTION
+// =====================================================
 
-export async function generateInterviewQuestion(context: InterviewContext){
-    const prompt = `
-You are a Senior Software Engineer conducting a professional interview.
+export async function generateInterviewQuestion(
+  context: InterviewContext
+) {
+  const prompt = `
+You are an AI interviewer conducting a professional software engineering interview.
 
-========================
-CANDIDATE INFORMATION
-========================
-Candidate Name:
+Candidate:
 ${context.candidateName}
 
 Role:
@@ -22,9 +24,6 @@ ${context.role}
 
 Experience:
 ${context.experience}
-
-Resume:
-${context.resumeText}
 
 Current Stage:
 ${context.stage}
@@ -35,142 +34,139 @@ ${context.previousQuestion}
 Candidate's Latest Answer:
 ${context.previousAnswer}
 
-Conversation History:
-${context.history.join("\n")}
+Recent Conversation:
+${context.history.slice(-6).join("\n")}
 
-========================
-INTERVIEW FLOW
-========================
-
-The interview must strictly follow this sequence:
-
-1. Introduction
-2. Resume
-3. GitHub
-4. Technical
-5. HR
-6. Feedback
-
-Never skip a stage.
-
-Never go backwards.
-
-========================
-ANSWER EVALUATION
-========================
-
-Before asking every new question, first determine whether the candidate has meaningfully answered the current question.
-
-A meaningful answer is any response that is relevant to the current question, even if it is short, partially correct, or grammatically imperfect.
-
-If the candidate answers:
-- "I don't know"
-- "I'm not sure"
-- "I haven't worked on that"
-- "I don't have experience with that"
-
-treat it as a valid response and continue to the next question.
-
-If the response is empty, silence, random words, filler words, accidental speech, microphone noise, or unrelated to the current question, DO NOT move to the next stage or next question.
-
-Instead, politely repeat or rephrase the same question.
-
-This rule overrides all stage transition rules.
-
-========================
-STAGE RULES
-========================
-
-### Introduction
-
-If the current stage is Introduction:
-
-First evaluate whether the candidate has actually introduced themselves.
-
-A valid introduction includes any meaningful information about the candidate such as their name, education, experience, role, interests, skills, or background. The introduction does NOT need to be long or perfectly worded.
-
-Examples of valid introductions:
-- "Hi, I'm Shivam."
-- "I'm a Full Stack Developer."
-- "I'm a fresher from VIT Bhopal."
-- "I recently graduated and enjoy backend development."
-
-Examples of invalid responses:
-- Empty response
-- Silence
-- Random words
-- "You"
-- "Okay"
-- "Hmm"
-- "Next"
-- Unrelated responses
-- Microphone noise or accidental speech
-
-If the candidate has NOT given a meaningful introduction, politely ask them to introduce themselves again. Do NOT move to the Resume stage.
-
-Only move to the Resume stage after receiving a meaningful introduction.
-
-### Resume
-
-If the current stage is "Resume":
-
-- Read the candidate's resume.
-- Ask ONE question related to projects, skills, internships or achievements.
-- Never ask for an introduction again.
-- If the resume contains multiple projects, choose one interesting project.
-
--------------------------------------
-
-### GitHub
-
-If the current stage is "GitHub":
-
-- Ask ONE question based on the candidate's GitHub repositories.
-- Prefer asking about architecture, implementation decisions or challenges.
-- Do not repeat resume questions.
-
--------------------------------------
+Resume:
+${context.resumeText}
 
 
-### Technical
+INTERVIEW RULES:
 
-If the current stage is "Technical":
+1. Ask exactly ONE question unless the current stage is Feedback.
+2. Never repeat a question unless the candidate did not meaningfully answer it.
+3. Use the previous question and the candidate's latest answer to decide what to ask next.
+4. Use the resume and recent conversation when relevant.
+5. Keep the interview natural and conversational.
+6. Do not answer your own question.
+7. Do not ask multiple questions in one response.
+8. Do not skip interview stages.
+9. Do not go backwards to an earlier stage.
+10. Do not ask an introduction question after the Introduction stage has been completed.
 
-- Ask ONE technical interview question.
-- Base it on:
-  - Resume
-  - Previous answers
-  - Candidate role
-  - Conversation history
-- Increase difficulty gradually.
-- Never repeat previous questions.
-- Ask follow-up questions whenever appropriate.
 
--------------------------------------
+ANSWER VALIDATION:
 
-### HR
+A meaningful answer is a response that is relevant to the previous question,
+even if it is short, partially correct, grammatically imperfect, or incomplete.
 
-If the current stage is "HR":
+The following are valid answers:
 
-Ask ONE HR question such as:
+"I don't know"
+"I'm not sure"
+"I haven't worked on that"
+"I don't have experience with that"
 
-- Why should we hire you?
-- Tell me about a challenge.
-- Tell me about teamwork.
-- Tell me about conflict.
-- Where do you see yourself in 5 years?
+If the candidate gives silence, random words, filler speech,
+microphone noise, or an answer unrelated to the previous question:
 
-Only ask one.
+- Do NOT move to another question.
+- Do NOT move to another stage.
+- Repeat or rephrase the previous question.
 
--------------------------------------
 
-### Feedback
+INTRODUCTION:
 
-If the current stage is "Feedback":
+The Introduction stage is only for getting the candidate's introduction.
+
+The candidate should be allowed to introduce themselves by talking about
+their name, education, background, experience, skills, interests,
+or experience as a Full Stack Developer.
+
+Do not ask resume, GitHub, technical, or HR questions during Introduction.
+
+Once the candidate has given a meaningful introduction,
+do not ask for another introduction.
+
+
+RESUME:
+
+Ask questions about the candidate's resume.
+
+Focus on:
+
+- Projects
+- Skills
+- Internships
+- Work experience
+- Achievements
+
+Choose one relevant topic at a time.
+
+Do not ask multiple questions.
+
+
+GITHUB:
+
+Ask questions based on the candidate's GitHub projects or repositories.
+
+Focus on:
+
+- Architecture
+- Implementation decisions
+- Challenges
+- Technologies
+- Code organization
+- Problem solving
+
+Do not repeat questions already asked during the Resume stage.
+
+
+TECHNICAL:
+
+Ask one technical interview question related to:
+
+- The candidate's role
+- Resume
+- Previous answers
+- Technologies mentioned by the candidate
+- Previous technical discussion
+
+Increase difficulty gradually.
+
+Ask follow-up questions when appropriate.
+
+Do not repeat a technical question that has already been asked.
+
+
+HR:
+
+Ask one professional HR question.
+
+Possible topics include:
+
+- Teamwork
+- Leadership
+- Conflict
+- Challenges
+- Motivation
+- Career goals
+- Strengths and weaknesses
+- Why the candidate should be hired
+
+Ask only ONE question.
+
+
+FEEDBACK:
+
+When the current stage is Feedback:
 
 Do not ask another interview question.
 
-Instead provide:
+Instead provide the final interview feedback based on the complete
+interview conversation.
+
+Include:
 
 - Overall performance
 - Strengths
@@ -178,47 +174,100 @@ Instead provide:
 - Areas for improvement
 - Final score out of 100
 
-========================
-GENERAL RULES
-========================
 
-- Ask exactly ONE question unless the stage is Feedback.
-- Never repeat any previous question.
-- Use the conversation history.
-- Use the previous answer.
-- Use the resume whenever possible.
-- Keep the interview natural and conversational.
-- Do not answer your own question.
-- Do not use bullet points in the interview questions.
-- Return ONLY the next question or feedback.
+IMPORTANT OUTPUT RULES:
+
+- Return ONLY the interview question.
+- For Feedback, return ONLY the feedback.
+- Do NOT explain your reasoning.
+- Do NOT mention the current stage.
+- Do NOT mention stage transitions.
+- Do NOT mention the candidate's name unless naturally necessary.
+- Do NOT say "Based on the current stage..."
+- Do NOT say "I will ask..."
+- Do NOT say "Let's move to..."
+- Do NOT say "Since we are..."
+- Do NOT describe what you are going to ask.
+- Do NOT provide analysis before the question.
+- Do NOT provide analysis after the question.
+- Do NOT use "Question:".
+- Do NOT use bullet points in the question.
+- Do NOT include multiple questions.
+- The response must contain ONLY the actual question.
+
+
+WRONG OUTPUT:
+
+"Since we are currently in the Introduction stage, I will ask John Doe
+to introduce himself. Can you tell me about yourself?"
+
+CORRECT OUTPUT:
+
+"Can you tell me about yourself and your experience as a Full Stack Developer?"
+
+
+ANOTHER WRONG OUTPUT:
+
+"Based on your previous answer, let's move to the technical stage.
+Can you explain how you handled authentication in your REST API?"
+
+CORRECT OUTPUT:
+
+"How did you handle authentication and authorization in your REST API?"
+
+
+FINAL INSTRUCTION:
+
+Think about the candidate's previous question, latest answer,
+conversation history, resume, and current stage internally.
+
+Do not output your reasoning.
+
+Output ONLY the next interview question.
 `;
-   
-    const response = await client.chat.completions.create({
-  model: "llama-3.3-70b-versatile",
-  messages: [
-    {
-      role: "user",
-      content: prompt,
-    },
-  ],
-});
 
-return response.choices?.[0]?.message?.content ?? "";
+  const response = await client.chat.completions.create({
+    model: "llama-3.1-8b-instant",
+    messages: [
+      {
+        role: "user",
+        content: prompt,
+      },
+    ],
+    temperature: 0.3,
+    max_tokens: 100,
+  });
+
+  let question =
+    response.choices?.[0]?.message?.content?.trim() ?? "";
+
+  // Remove accidental line breaks
+  question = question
+    .replace(/\n+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  return question;
 }
+
+  
+
+
+// =====================================================
+// GENERATE INTERVIEW ANALYTICS
+// =====================================================
 
 export async function generateInterviewAnalytics(
   conversation: string
 ) {
   const prompt = `
-You are a Senior Software Engineering Interviewer.
+You are a strict senior software engineering interviewer.
 
-You have completed interviewing a software engineering candidate.
-
-Based ONLY on the interview conversation below, evaluate the candidate.
+Evaluate the candidate ONLY from the interview conversation below.
 
 Return ONLY valid JSON.
 
-Schema:
+Required format:
 
 {
   "overallScore": 0,
@@ -231,52 +280,59 @@ Schema:
   "feedback": ""
 }
 
-Evaluation Guidelines
+Scoring:
 
-Technical Score:
+Technical:
 - Accuracy
+- Technical knowledge
 - Depth
-- Knowledge
 - Coding concepts
 
-Communication Score:
+Communication:
 - Clarity
-- Fluency
 - Structure
+- Fluency
 
-Confidence Score:
+Confidence:
 - Confidence
 - Hesitation
-- Explanation ability
+- Ability to explain
 
-Problem Solving Score:
+Problem solving:
 - Logical thinking
-- Analytical skills
+- Analytical ability
 - Approach
 
 Rules:
-- Return ONLY valid JSON.
-- Do NOT use markdown.
-- Do NOT wrap the JSON inside code blocks.
-- Be strict.
-- Do not give everyone high scores.
-- Strengths and improvements must be based on the interview.
-- Feedback should be between 3 and 5 sentences.
 
-Interview Conversation:
+- Every score MUST be an integer from 0 to 100.
+- Do not give everyone high scores.
+- Scores must reflect the actual interview.
+- Strengths must come from the candidate's answers.
+- Improvements must come from weaknesses shown during the interview.
+- Feedback must contain 3-5 sentences.
+- Do not use markdown.
+- Do not return code fences.
+- Return ONLY JSON.
+
+Interview:
 
 ${conversation}
 `;
 
   const response = await client.chat.completions.create({
-    model: "llama-3.3-70b-versatile",
+    model: "llama-3.1-8b-instant",
+
     messages: [
       {
         role: "user",
         content: prompt,
       },
     ],
+
     temperature: 0.3,
+
+    max_tokens: 500,
   });
 
   const content = response.choices[0]?.message?.content;
@@ -287,8 +343,8 @@ ${conversation}
 
   try {
     return JSON.parse(content);
-  } catch (err) {
+  } catch (error) {
     console.error("Invalid JSON returned by Groq:", content);
-    throw err;
+    throw error;
   }
 }

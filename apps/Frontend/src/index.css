@@ -50,3 +50,6 @@ body::before {
   }
 }
 
+* {
+  background-color: grey;
+}

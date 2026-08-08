@@ -154,6 +154,29 @@ console.log(messages);
 
 const answer = transcript.text.trim().toLowerCase();
 
+
+const repeatQuestion =
+  answer.includes("repeat") ||
+  answer.includes("say the question again") ||
+  answer.includes("ask the question again") ||
+  answer.includes("could you repeat") ||
+  answer.includes("can you repeat");
+
+if (repeatQuestion) {
+  const question = interview.previousQuestion ?? "";
+
+  const audio = await generateSpeech(question);
+
+  return res.json({
+    success: true,
+    transcript,
+    question,
+    audioGenerated: !!audio,
+    repeated: true,
+  });
+}
+
+
 const invalidAnswers = [
   "",
   "you",
@@ -188,134 +211,163 @@ const skipped =
   answer.includes("no idea") ||
   answer.includes("skip") ||
   answer.includes("next question") ||
-  answer.includes("can't answer");
-  if (!skipped) {
-  questionCount++;
-}
+  answer.includes("can't answer") ||
+  answer.includes("repeat") ||
+  answer.includes("repeat the question") ||
+  answer.includes("say the question again") ||
+  answer.includes("ask the question again") ||
+  answer.includes("could you repeat") ||
+  answer.includes("can you repeat");
 
 
 
 
   
-      
 let nextStage = interview.stage ?? "Introduction";
 
-if (nextStage === "Introduction") {
-  nextStage = "Resume";
-  questionCount = 0;
-}
+let question = "";
+let audio: Buffer | null = null;
 
-else if (nextStage === "Resume" && questionCount >= 3) {
-  nextStage = "GitHub";
-  questionCount = 0;
-}
 
-else if (nextStage === "GitHub" && questionCount >= 2) {
-  nextStage = "Technical";
-  questionCount = 0;
-}
 
-else if (nextStage === "Technical" && questionCount >= 8) {
-  nextStage = "HR";
-  questionCount = 0;
-}
+  const isGreetingQuestion =
+    interview.previousQuestion?.includes(
+      "How are you doing today?"
+    );
 
-else if (nextStage === "HR" && questionCount >= 3) {
-  nextStage = "Feedback";
-  questionCount = 0;
-}
-      
-// console.log("Current Stage:", interview.stage);
-// console.log("Message Count:", messages.length);
-// console.log("Next Stage:", nextStage);
-const context: InterviewContext = {
-        candidateName: interview.candidateName ?? "",
-        role: "Full Stack Developer",
-        experience: "Fresher",
-        stage: nextStage, // Uses current stage from DB
-        previousQuestion: interview.previousQuestion ?? "Please introduce yourself.",
-        previousAnswer: transcript.text,
-        history: messages.map(
+  if (isGreetingQuestion) {
+
+    nextStage = "Introduction";
+    questionCount = 0;
+
+    question =
+      "Could you please introduce yourself and tell me a little about your background and experience as a Full Stack Developer?";
+
+    audio = await generateSpeech(question);
+
+  } else {
+
+    if (!skipped) {
+      questionCount++;
+    }
+
+    if (
+      nextStage === "Introduction" &&
+      questionCount >= 1
+    ) {
+      nextStage = "Resume";
+      questionCount = 0;
+    }
+
+    else if (
+      nextStage === "Resume" &&
+      questionCount >= 3
+    ) {
+      nextStage = "GitHub";
+      questionCount = 0;
+    }
+
+    else if (
+      nextStage === "GitHub" &&
+      questionCount >= 2
+    ) {
+      nextStage = "Technical";
+      questionCount = 0;
+    }
+
+    else if (
+      nextStage === "Technical" &&
+      questionCount >= 8
+    ) {
+      nextStage = "HR";
+      questionCount = 0;
+    }
+
+    else if (
+      nextStage === "HR" &&
+      questionCount >= 3
+    ) {
+      nextStage = "Feedback";
+      questionCount = 0;
+    }
+
+    const context: InterviewContext = {
+      candidateName: interview.candidateName ?? "",
+      role: "Full Stack Developer",
+      experience: "Fresher",
+      stage: nextStage,
+      previousQuestion:
+        interview.previousQuestion ??
+        "Please introduce yourself.",
+      previousAnswer: transcript.text,
+
+      history: [
+        ...messages.map(
           (msg) => `${msg.type}: ${msg.message}`
         ),
-        resumeText: interview.resumeText, // Uses candidate resume
-      };
+        `User: ${transcript.text}`,
+      ],
 
-      
-      let question = "";
-      let audio: Buffer | null = null;
-      try{
-        question = (await generateInterviewQuestion(context)) ?? "";//TODO change the linke when groq start working
-        //question = "Tell me about yourself.";
-        audio = await generateSpeech(question);
-        
+      resumeText: interview.resumeText,
+    };
 
-      } catch (error){
-       console.error("Groq Error:", error);
+    question =
+      (await generateInterviewQuestion(context)) ?? "";
 
-       return res.status(503).json({
-        success: false,
-        message: "AI service is temporarily unavailable.Please try again later"
-       });
-      }
-//TODO remove this three console liness
-await prisma.interview.update({
+    question = question
+      .replace(/\n+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
 
-  where: {
-    id: interviewId,
-  },
-
-  data: {
-    previousQuestion: question,
-    previousAnswer: transcript.text,
-    stage: nextStage,
-    stageQuestionCount: questionCount,
-  },
-});
-      await prisma.message.createMany({ // Saves both messages
-
-  data: [
-
-    {
-      message: transcript.text,
-      type: MessageType.User,
-      interviewId,
-    },
-
-    {
-      message: question,
-      type: MessageType.Assistant,
-      interviewId,
-    },
-
-  ],
-
-});
-
-      context.previousQuestion = question;
-      
-      context.stage = "Technical";
-      return res.json({
-        success: true,
-        transcript,
-        question,
-         audioGenerated: !!audio,
-        context,
-      });
-      
-    
-    } catch (error) {
-      console.error(error);
-
-      return res.status(500).json({
-        success: false,
-        message: "Transcription failed",
-      });
-
-    }
+    audio = await generateSpeech(question);
   }
-);
 
+  await prisma.interview.update({
+    where: {
+      id: interviewId,
+    },
+
+    data: {
+      previousQuestion: question,
+      previousAnswer: transcript.text,
+      stage: nextStage,
+      stageQuestionCount: questionCount,
+    },
+  });
+
+  await prisma.message.createMany({
+    data: [
+      {
+        message: transcript.text,
+        type: MessageType.User,
+        interviewId,
+      },
+      {
+        message: question,
+        type: MessageType.Assistant,
+        interviewId,
+      },
+    ],
+  });
+
+  return res.json({
+    success: true,
+    transcript,
+    question,
+    audioGenerated: !!audio,
+  });
+
+} catch (error) {
+
+  console.error("Transcription failed:", error);
+
+  return res.status(500).json({
+    success: false,
+    message: "Transcription failed",
+  });
+
+}
+});
 // 👇 PASTE HERE
 app.post("/api/v1/speak", async (req, res) => {
   try {
@@ -328,7 +380,13 @@ app.post("/api/v1/speak", async (req, res) => {
       });
     }
 
-    const audio = await generateSpeech(text);
+    const cleanedText = text
+      .replace(/\\n/g, " ")
+      .replace(/\n+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    const audio = await generateSpeech(cleanedText);
 
     res.setHeader("Content-Type", "audio/wav");
     return res.send(audio);
@@ -377,7 +435,13 @@ app.post("/api/v1/interview/start", async (req, res) => {
       resumeText: interview.resumeText,
     };
 
-    const question = await generateInterviewQuestion(context);
+    let question: string;
+
+if (!interview.previousQuestion) {
+  question = `Hello ${interview.candidateName ?? "there"}, welcome to the interview! It's great to have you here. How are you doing today?`;
+} else {
+  question = await generateInterviewQuestion(context);
+}
 
 const audio = await generateSpeech(question);
 
@@ -419,7 +483,14 @@ app.post("/api/v1/interview/stop", async (req, res) => {
   console.log("STOP endpoint called");
   console.log(req.body);
     try {
-        const { interviewId } = req.body;
+            const { interviewId } = req.body || {};
+
+    if (!interviewId) {
+      return res.status(400).json({
+        success: false,
+        message: "Interview ID is required",
+      });
+    }
         const messages = await prisma.message.findMany({
     where: {
         interviewId,
@@ -471,8 +542,25 @@ const analytics = await generateInterviewAnalytics(conversation);
 
 console.log(analytics);
 
-await prisma.interviewAnalytics.create({
-  data: {
+await prisma.interviewAnalytics.upsert({
+  where: {
+    interviewId,
+  },
+
+  update: {
+    overallScore: analytics.overallScore,
+    technicalScore: analytics.technicalScore,
+    communicationScore: analytics.communicationScore,
+    confidenceScore: analytics.confidenceScore,
+    problemSolvingScore: analytics.problemSolvingScore,
+
+    strengths: analytics.strengths,
+    improvements: analytics.improvements,
+
+    feedback: analytics.feedback,
+  },
+
+  create: {
     interviewId,
 
     overallScore: analytics.overallScore,
@@ -496,12 +584,6 @@ return res.json({
     message: "Interview stopped successfully.",
 });
 
-return res.json({
-    success: true,
-    completed: true,
-    questionsAnswered,
-    message: "Interview stopped successfully.",
-});
     } catch (err) {
         console.error(err);
 
@@ -511,6 +593,114 @@ return res.json({
         });
     }
 });
+
+app.get("/api/v1/interview/:id/analytics", async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const analytics = await prisma.interviewAnalytics.findUnique({
+      where: {
+        interviewId: id,
+      },
+    });
+
+    if (!analytics) {
+      return res.status(404).json({
+        success: false,
+        message: "Analytics not found for this interview.",
+      });
+    }
+
+    return res.json({
+      success: true,
+      analytics,
+    });
+  } catch (error) {
+    console.error("Error fetching analytics:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch analytics.",
+    });
+  }
+});
+
+app.get("/api/v1/interviews/analytics", async (req, res) => {
+  try {
+    const analytics = await prisma.interviewAnalytics.findMany({
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+
+    return res.json({
+      success: true,
+      analytics,
+    });
+  } catch (error) {
+    console.error("Error fetching all analytics:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch interview analytics.",
+    });
+  }
+});
+
+
+app.get("/api/v1/interview/:id/conversation", async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const messages = await prisma.message.findMany({
+      where: {
+        interviewId: id,
+      },
+      orderBy: {
+        createdAt: "asc",
+      },
+    });
+
+    return res.json({
+      success: true,
+      messages,
+    });
+  } catch (error) {
+    console.error("Error fetching conversation:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch interview conversation.",
+    });
+  }
+});
+
+app.get("/api/v1/interviews/history", async (req, res) => {
+  try {
+    const interviews = await prisma.interview.findMany({
+      orderBy: {
+        id: "desc",
+      },
+      include: {
+        analytics: true,
+      },
+    });
+
+    return res.json({
+      success: true,
+      interviews,
+    });
+  } catch (error) {
+    console.error("Error fetching interview history:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch interview history.",
+    });
+  }
+});
+
+
 app.listen(3001, () => {
   console.log("Server running on port 3001");
 });

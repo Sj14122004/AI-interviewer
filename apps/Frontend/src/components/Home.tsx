@@ -24,27 +24,6 @@ export default function Home() {
     />
   </div>
 
-  <div className="hero-right">
-
-    <div className="stat-card">
-      <h2>12</h2>
-      <p>Interviews</p>
-    </div>
-
-    <div className="stat-card">
-      <h2>8.7</h2>
-      <p>Average Score</p>
-    </div>
-
-    <div className="stat-card">
-      <h2>92%</h2>
-      <p>Confidence</p>
-    </div>
-
-    
-
-  </div>
-
 </div>
 <div className="recent">
 
