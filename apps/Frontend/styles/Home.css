@@ -137,3 +137,33 @@
     height: 200px;
     width: 100%;
 }
+
+.account-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 15px;
+  width: 100%;
+  margin-bottom: 30px;
+  position: relative;
+  z-index: 10;
+}
+
+.account-actions button {
+  display: inline-block;
+  padding: 10px 20px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: #222;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  visibility: visible;
+  opacity: 1;
+}
+
+.account-actions button:hover {
+  background: #444;
+  transform: translateY(-2px);
+}

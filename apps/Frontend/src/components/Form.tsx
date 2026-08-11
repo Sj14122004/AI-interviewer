@@ -31,9 +31,16 @@ if (resume) {
   formData.append("resume", resume);
 }
 
+const token = localStorage.getItem("token");
+
 const response = await axios.post(
   `${BACKEND_URL}/api/v1/pre-interview`,
-  formData
+  formData,
+  {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  }
 );
 console.log(response.data);
 navigate(`/interview/${response.data.id}`)
