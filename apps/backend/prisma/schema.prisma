@@ -39,8 +39,8 @@ model Interview {
   stageQuestionCount Int               @default(0)
 
   // Relation with User
-  userId             String?
-  user               User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   conversations      Message[]
 

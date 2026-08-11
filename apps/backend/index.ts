@@ -14,6 +14,9 @@ import { getNextStage } from "./interviewStage"; // Stage transition helper
 import { generateSpeech } from "./kokoro";
 import { extractCandidateName } from "./resumeParser";
 import { generateInterviewAnalytics } from "./groq";
+import { registerUser, loginUser } from "./auth/auth";
+import { authenticate } from "./auth/middleware";
+import type { AuthRequest } from "./auth/middleware";
 const app = express();
 
 const upload = multer({
@@ -25,8 +28,9 @@ app.use(express.json());
 
 app.post(
   "/api/v1/pre-interview",
+  authenticate,
   upload.single("resume"),
-  async (req, res) => {
+  async (req: AuthRequest, res) => {
     try {
       
 
@@ -58,19 +62,13 @@ if (req.file) {
       const githubData = await getGithubData(data.github);
 
       const interview = await prisma.interview.create({
-
-    data: {
-
-        candidateName,
-
-        githubMetadata: githubData,
-
-        resumeText,
-
-        status: "Pre",
-
-    }
-
+  data: {
+    candidateName,
+    githubMetadata: githubData,
+    resumeText,
+    status: "Pre",
+    userId: req.userId,
+  }
 });
         
 
@@ -371,7 +369,12 @@ let audio: Buffer | null = null;
 // 👇 PASTE HERE
 app.post("/api/v1/speak", async (req, res) => {
   try {
+    console.log("========== SPEAK ==========");
+    console.log("BODY:", req.body);
+
     const { text } = req.body;
+
+    console.log("TEXT:", text);
 
     if (!text) {
       return res.status(400).json({
@@ -386,13 +389,18 @@ app.post("/api/v1/speak", async (req, res) => {
       .replace(/\s+/g, " ")
       .trim();
 
+    console.log("CLEANED TEXT:", cleanedText);
+
     const audio = await generateSpeech(cleanedText);
 
+    console.log("AUDIO GENERATED:", !!audio);
+
     res.setHeader("Content-Type", "audio/wav");
+
     return res.send(audio);
 
   } catch (error) {
-    console.error(error);
+    console.error("SPEAK ERROR:", error);
 
     return res.status(500).json({
       success: false,
@@ -400,13 +408,18 @@ app.post("/api/v1/speak", async (req, res) => {
     });
   }
 });
-app.post("/api/v1/interview/start", async (req, res) => {
+console.log("REGISTERING /api/v1/interview/start");
+app.post("/api/v1/interview/start", authenticate, async (req: AuthRequest, res) => {
+    console.log("🔥 START ROUTE HIT");
+    console.log("BODY:", req.body);
+    console.log("USER:", req.userId);
   try {
     const { interviewId } = req.body;
 
-    const interview = await prisma.interview.findUnique({
+    const interview = await prisma.interview.findFirst({
       where: {
         id: interviewId,
+        userId: req.userId,
       },
     });
 
@@ -479,227 +492,377 @@ return res.json({
 });
 
 //TODO this is code for to stop the interview if we enter into  the previous page
-app.post("/api/v1/interview/stop", async (req, res) => {
-  console.log("STOP endpoint called");
-  console.log(req.body);
-    try {
-            const { interviewId } = req.body || {};
+app.post(
+  "/api/v1/interview/stop",
+  authenticate,
+  async (req: AuthRequest, res) => {
+    console.log("STOP endpoint called");
+    console.log(req.body);
+    console.log("USER:", req.userId);
 
-    if (!interviewId) {
+    try {
+      const { interviewId } = req.body || {};
+
+      if (!interviewId) {
+        return res.status(400).json({
+          success: false,
+          message: "Interview ID is required",
+        });
+      }
+
+      // Make sure this interview belongs to the logged-in user
+      const interview = await prisma.interview.findFirst({
+        where: {
+          id: interviewId,
+          userId: req.userId,
+        },
+      });
+
+      if (!interview) {
+        return res.status(404).json({
+          success: false,
+          message: "Interview not found",
+        });
+      }
+
+      const messages = await prisma.message.findMany({
+        where: {
+          interviewId,
+          type: MessageType.User,
+        },
+      });
+
+      const questionsAnswered = messages.length;
+
+      await prisma.interview.update({
+        where: {
+          id: interviewId,
+        },
+        data: {
+          isActive: false,
+        },
+      });
+
+      if (questionsAnswered === 0) {
+        return res.json({
+          success: true,
+          completed: false,
+          questionsAnswered: 0,
+          message: "Interview ended before answering any questions.",
+        });
+      }
+
+      const conversationMessages = await prisma.message.findMany({
+        where: {
+          interviewId,
+        },
+        orderBy: {
+          createdAt: "asc",
+        },
+      });
+
+      const conversation = conversationMessages
+        .map((msg) => {
+          const speaker =
+            msg.type === MessageType.Assistant
+              ? "Interviewer"
+              : "Candidate";
+
+          return `${speaker}: ${msg.message}`;
+        })
+        .join("\n\n");
+
+      const analytics = await generateInterviewAnalytics(conversation);
+
+      await prisma.interviewAnalytics.upsert({
+        where: {
+          interviewId,
+        },
+
+        update: {
+          overallScore: analytics.overallScore,
+          technicalScore: analytics.technicalScore,
+          communicationScore: analytics.communicationScore,
+          confidenceScore: analytics.confidenceScore,
+          problemSolvingScore: analytics.problemSolvingScore,
+          strengths: analytics.strengths,
+          improvements: analytics.improvements,
+          feedback: analytics.feedback,
+        },
+
+        create: {
+          interviewId,
+          overallScore: analytics.overallScore,
+          technicalScore: analytics.technicalScore,
+          communicationScore: analytics.communicationScore,
+          confidenceScore: analytics.confidenceScore,
+          problemSolvingScore: analytics.problemSolvingScore,
+          strengths: analytics.strengths,
+          improvements: analytics.improvements,
+          feedback: analytics.feedback,
+        },
+      });
+
+      return res.json({
+        success: true,
+        completed: true,
+        questionsAnswered,
+        analytics,
+        message: "Interview stopped successfully.",
+      });
+    } catch (err) {
+      console.error("Stop interview error:", err);
+
+      return res.status(500).json({
+        success: false,
+        message: "Failed to stop interview",
+      });
+    }
+  }
+);
+
+app.get(
+  "/api/v1/interview/:id/analytics",
+  authenticate,
+  async (req: AuthRequest, res) => {
+    try {
+      const { id } = req.params;
+
+      if (typeof id !== "string") {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid interview ID",
+        });
+      }
+
+      // Check that this interview belongs to the logged-in user
+      const interview = await prisma.interview.findFirst({
+        where: {
+          id,
+          userId: req.userId,
+        },
+      });
+
+      if (!interview) {
+        return res.status(404).json({
+          success: false,
+          message: "Interview not found",
+        });
+      }
+
+      const analytics = await prisma.interviewAnalytics.findUnique({
+        where: {
+          interviewId: id,
+        },
+      });
+
+      if (!analytics) {
+        return res.status(404).json({
+          success: false,
+          message: "Analytics not found for this interview.",
+        });
+      }
+
+      return res.json({
+        success: true,
+        analytics,
+      });
+    } catch (error) {
+      console.error("Error fetching analytics:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch analytics.",
+      });
+    }
+  }
+);
+
+app.get(
+  "/api/v1/interviews/analytics",
+  authenticate,
+  async (req: AuthRequest, res) => {
+    try {
+      const analytics = await prisma.interviewAnalytics.findMany({
+        where: {
+          interview: {
+            userId: req.userId,
+          },
+        },
+        orderBy: {
+          createdAt: "desc",
+        },
+      });
+
+      return res.json({
+        success: true,
+        analytics,
+      });
+    } catch (error) {
+      console.error("Error fetching all analytics:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch interview analytics.",
+      });
+    }
+  }
+);
+
+
+app.get(
+  "/api/v1/interview/:id/conversation",
+  authenticate,
+  async (req: AuthRequest, res) => {
+    try {
+      const { id } = req.params;
+
+      // Make sure interview ID exists
+      if (typeof id !== "string") {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid interview ID",
+        });
+      }
+
+      // Make sure this interview belongs to the logged-in user
+      const interview = await prisma.interview.findFirst({
+        where: {
+          id: id,
+          userId: req.userId,
+        },
+      });
+
+      if (!interview) {
+        return res.status(404).json({
+          success: false,
+          message: "Interview not found",
+        });
+      }
+
+      // Get conversation
+      const messages = await prisma.message.findMany({
+        where: {
+          interviewId: id,
+        },
+        orderBy: {
+          createdAt: "asc",
+        },
+      });
+
+      return res.json({
+        success: true,
+        messages,
+      });
+    } catch (error) {
+      console.error("Error fetching conversation:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch interview conversation.",
+      });
+    }
+  }
+);
+
+app.get(
+  "/api/v1/interviews/history",
+  authenticate,
+  async (req: AuthRequest, res) => {
+    try {
+      const interviews = await prisma.interview.findMany({
+        where: {
+          userId: req.userId,
+        },
+        orderBy: {
+          id: "desc",
+        },
+        include: {
+          analytics: true,
+        },
+      });
+
+      return res.json({
+        success: true,
+        interviews,
+      });
+    } catch (error) {
+      console.error("Error fetching interview history:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch interview history.",
+      });
+    }
+  }
+);
+app.post("/api/v1/auth/register", async (req, res) => {
+  try {
+    const { name, email, password } = req.body;
+
+    if (!name || !email || !password) {
       return res.status(400).json({
         success: false,
-        message: "Interview ID is required",
+        message: "Name, email and password are required",
       });
     }
-        const messages = await prisma.message.findMany({
-    where: {
-        interviewId,
-        type: MessageType.User,
-    },
-});
 
-const questionsAnswered = messages.length;
+    const user = await registerUser(name, email, password);
 
-  await prisma.interview.update({
-    where: {
-        id: interviewId,
-    },
-    data: {
-        isActive: false,
-    },
-});
-
-if (questionsAnswered === 0) {
-    return res.json({
-        success: true,
-        completed: false,
-        questionsAnswered: 0,
-        message: "Interview ended before answering any questions.",
+    return res.status(201).json({
+      success: true,
+      user,
     });
-}
+  } catch (error) {
+    console.error("Register error:", error);
 
-const conversationMessages = await prisma.message.findMany({
-    where: {
-        interviewId,
-    },
-    orderBy: {
-        id: "asc",
-    },
+    return res.status(400).json({
+      success: false,
+      message: error instanceof Error
+        ? error.message
+        : "Registration failed",
+    });
+  }
 });
 
-const conversation = conversationMessages
-  .map((msg) => {
-    const speaker =
-      msg.type === MessageType.Assistant
-        ? "Interviewer"
-        : "Candidate";
-
-    return `${speaker}: ${msg.message}`;
-  })
-  .join("\n\n");
-
-const analytics = await generateInterviewAnalytics(conversation);
-
-console.log(analytics);
-
-await prisma.interviewAnalytics.upsert({
-  where: {
-    interviewId,
-  },
-
-  update: {
-    overallScore: analytics.overallScore,
-    technicalScore: analytics.technicalScore,
-    communicationScore: analytics.communicationScore,
-    confidenceScore: analytics.confidenceScore,
-    problemSolvingScore: analytics.problemSolvingScore,
-
-    strengths: analytics.strengths,
-    improvements: analytics.improvements,
-
-    feedback: analytics.feedback,
-  },
-
-  create: {
-    interviewId,
-
-    overallScore: analytics.overallScore,
-    technicalScore: analytics.technicalScore,
-    communicationScore: analytics.communicationScore,
-    confidenceScore: analytics.confidenceScore,
-    problemSolvingScore: analytics.problemSolvingScore,
-
-    strengths: analytics.strengths,
-    improvements: analytics.improvements,
-
-    feedback: analytics.feedback,
-  },
-});
-
-return res.json({
-    success: true,
-    completed: true,
-    questionsAnswered,
-    analytics,
-    message: "Interview stopped successfully.",
-});
-
-    } catch (err) {
-        console.error(err);
-
-        res.status(500).json({
-            success: false,
-            message: "Failed to stop interview",
-        });
-    }
-});
-
-app.get("/api/v1/interview/:id/analytics", async (req, res) => {
+app.post("/api/v1/auth/login", async (req, res) => {
   try {
-    const { id } = req.params;
+    const { email, password } = req.body;
 
-    const analytics = await prisma.interviewAnalytics.findUnique({
-      where: {
-        interviewId: id,
-      },
-    });
-
-    if (!analytics) {
-      return res.status(404).json({
+    if (!email || !password) {
+      return res.status(400).json({
         success: false,
-        message: "Analytics not found for this interview.",
+        message: "Email and password are required",
       });
     }
 
-    return res.json({
+    const result = await loginUser(email, password);
+
+    return res.status(200).json({
       success: true,
-      analytics,
+      ...result,
     });
   } catch (error) {
-    console.error("Error fetching analytics:", error);
+    console.error("Login error:", error);
 
-    return res.status(500).json({
+    return res.status(401).json({
       success: false,
-      message: "Failed to fetch analytics.",
+      message: error instanceof Error
+        ? error.message
+        : "Login failed",
     });
   }
 });
+app.use((req, res) => {
+  console.log("❌ UNMATCHED ROUTE:", req.method, req.url);
 
-app.get("/api/v1/interviews/analytics", async (req, res) => {
-  try {
-    const analytics = await prisma.interviewAnalytics.findMany({
-      orderBy: {
-        createdAt: "desc",
-      },
-    });
-
-    return res.json({
-      success: true,
-      analytics,
-    });
-  } catch (error) {
-    console.error("Error fetching all analytics:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Failed to fetch interview analytics.",
-    });
-  }
+  res.status(404).json({
+    success: false,
+    message: "Route not found",
+    method: req.method,
+    url: req.url,
+  });
 });
-
-
-app.get("/api/v1/interview/:id/conversation", async (req, res) => {
-  try {
-    const { id } = req.params;
-
-    const messages = await prisma.message.findMany({
-      where: {
-        interviewId: id,
-      },
-      orderBy: {
-        createdAt: "asc",
-      },
-    });
-
-    return res.json({
-      success: true,
-      messages,
-    });
-  } catch (error) {
-    console.error("Error fetching conversation:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Failed to fetch interview conversation.",
-    });
-  }
-});
-
-app.get("/api/v1/interviews/history", async (req, res) => {
-  try {
-    const interviews = await prisma.interview.findMany({
-      orderBy: {
-        id: "desc",
-      },
-      include: {
-        analytics: true,
-      },
-    });
-
-    return res.json({
-      success: true,
-      interviews,
-    });
-  } catch (error) {
-    console.error("Error fetching interview history:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Failed to fetch interview history.",
-    });
-  }
-});
-
 
 app.listen(3001, () => {
   console.log("Server running on port 3001");

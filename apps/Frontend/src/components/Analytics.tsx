@@ -25,9 +25,16 @@ export default function Analytics() {
   useEffect(() => {
     async function fetchAnalytics() {
       try {
-        const response = await fetch(
-          "http://localhost:3001/api/v1/interviews/analytics"
-        );
+        const token = localStorage.getItem("token");
+
+const response = await fetch(
+  "http://localhost:3001/api/v1/interviews/analytics",
+  {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  }
+);
 
         const data = await response.json();
 

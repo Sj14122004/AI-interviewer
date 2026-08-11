@@ -1,43 +1,60 @@
 import "../../styles/Home.css";
-import heroImage from '../assets/img.png';
-import "../../styles/Home.css";
+import heroImage from "../assets/img.png";
+import { useNavigate } from "react-router-dom";
+
 export default function Home() {
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    navigate("/login");
+  };
+
   return (
     <main className="home-content">
 
-  <div className="welcome-section">
-    <h1>Welcome to InterviewAI </h1>
+      {/* Account Actions */}
+      <div className="account-actions">
+        
+        <button onClick={handleLogout}>
+          Logout
+        </button>
+      </div>
 
-    <p>
-      Practice AI-powered interviews, improve your communication,
-      and track your progress over time.
-    </p>
-  </div>
+      {/* Welcome Section */}
+      <div className="welcome-section">
+        <h1>Welcome to InterviewAI</h1>
 
-  <div className="hero-wrapper">
+        <p>
+          Practice AI-powered interviews, improve your communication,
+          and track your progress over time.
+        </p>
+      </div>
 
-  <div className="hero-left">
-    <img
-      src={heroImage}
-      alt="AI Interviewer"
-      className="hero-image"
-    />
-  </div>
+      {/* Hero Section */}
+      <div className="hero-wrapper">
+        <div className="hero-left">
+          <img
+            src={heroImage}
+            alt="AI Interviewer"
+            className="hero-image"
+          />
+        </div>
+      </div>
 
-</div>
-<div className="recent">
+      {/* Recent Interviews */}
+      <div className="recent">
+        <h2>Recent Interviews</h2>
 
-<h2>Recent Interviews</h2>
+        <ul>
+          <li>Google SDE Interview</li>
+          <li>Amazon Internship</li>
+          <li>Microsoft Backend</li>
+        </ul>
+      </div>
 
-<ul>
-<li>Google SDE Interview</li>
-<li>Amazon Internship</li>
-<li>Microsoft Backend</li>
-</ul>
+      <div className="space"></div>
 
-</div>
-<div className = "space"></div>
-</main>
-
+    </main>
   );
 }

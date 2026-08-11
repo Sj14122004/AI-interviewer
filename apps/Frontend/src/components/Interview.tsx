@@ -20,26 +20,34 @@ export function Interview() {
   const [showLeaveWarning, setShowLeaveWarning] = useState(false);
   const recordingStartTime = useRef(0);
   const interviewEndedRef = useRef(false);
+  const interviewStartedRef = useRef(false);
 
   useEffect(() => {
+    if (interviewStartedRef.current) {
+    return;
+  }
+
+  interviewStartedRef.current = true;
 async function startInterview() {
   try {
     setStartingInterview(true);
 
     // 1. Call backend
-    const response = await fetch(
-      "http://localhost:3001/api/v1/interview/start",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          interviewId: id,
-        }),
-        signal: controllerRef.current?.signal,
-      }
-    );
+    const token = localStorage.getItem("token");
+
+const response = await fetch(
+  "http://localhost:3001/api/v1/interview/start",
+  {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      interviewId: id,
+    }),
+  }
+);
 
     const data = await response.json();
 
@@ -132,22 +140,22 @@ console.log(data);
 if (interviewEndedRef.current) {
   return;
 }
-
-const speakResponse = await fetch(
+const token = localStorage.getItem("token");
+const audioResponse = await fetch(
   "http://localhost:3001/api/v1/speak",
   {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify({
       text: data.question,
     }),
-    signal: controllerRef.current?.signal,
   }
 );
 
-const audioBlob2 = await speakResponse.blob();
+const audioBlob2 = await audioResponse.blob();
 if (interviewEndedRef.current) {
   return;
 }
@@ -182,25 +190,32 @@ await audioRef.current.play();
     controllerRef.current?.abort();
 
   if (audioRef.current) {
-    audioRef.current.pause();
-    audioRef.current.currentTime = 0;
-    audioRef.current.src = "";
-    audioRef.current.load();
-    audioRef.current = null;
-  }
+audioRef.current.pause();
+audioRef.current.currentTime = 0;
+audioRef.current.src = "";
+audioRef.current.load();
+audioRef.current = null;
+}
 
-  const response = await fetch("http://localhost:3001/api/v1/interview/stop", {
-  method: "POST",
-  headers: {
-    "Content-Type": "application/json",
-  },
-  body: JSON.stringify({
-    interviewId: id,
-  }),
-});
+const token = localStorage.getItem("token");
+
+const response = await fetch(
+  "http://localhost:3001/api/v1/interview/stop",
+  {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      interviewId: id,
+    }),
+  }
+);
 
 const data = await response.json();
 
+console.log("Stop response:", data);
 navigate(`/result/${id}`, {
   replace: true,
   state: {
