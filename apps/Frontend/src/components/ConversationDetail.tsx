@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import "../../styles/ConversationDetail.css";
 
 type Message = {
   id: string;
@@ -25,14 +26,14 @@ export default function ConversationDetail() {
           throw new Error("Authentication required");
         }
 
-const response = await fetch(
-  `http://localhost:3001/api/v1/interview/${id}/conversation`,
-  {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  }
-);
+        const response = await fetch(
+          `http://localhost:3001/api/v1/interview/${id}/conversation`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
 
         const data = await response.json();
 
@@ -57,105 +58,63 @@ const response = await fetch(
 
   if (loading) {
     return (
-      <div
-        style={{
-          minHeight: "100vh",
-          background: "#0f172a",
-          color: "white",
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-        }}
-      >
+      <div className="conversation-loading">
         Loading conversation...
       </div>
     );
   }
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        background: "#0f172a",
-        color: "white",
-        padding: "40px",
-      }}
-    >
-      <button
-        onClick={() => navigate("/conversation-history")}
-        style={{
-          padding: "10px 18px",
-          border: "none",
-          borderRadius: "8px",
-          cursor: "pointer",
-          marginBottom: "25px",
-        }}
-      >
-        ← Back to History
-      </button>
+    <div className="conversation-page">
+      <div className="conversation-container">
 
-      <h1>Conversation History</h1>
-
-      <p
-        style={{
-          color: "#94a3b8",
-          marginBottom: "30px",
-        }}
-      >
-        Complete interview questions and answers.
-      </p>
-
-      {messages.length === 0 ? (
-        <div
-          style={{
-            background: "#1e293b",
-            padding: "25px",
-            borderRadius: "16px",
-          }}
+        <button
+          className="conversation-back-btn"
+          onClick={() => navigate("/conversation-history")}
         >
-          No conversation found.
-        </div>
-      ) : (
-        <div>
-          {messages.map((message, index) => (
-            <div
-              key={message.id}
-              style={{
-                background: "#1e293b",
-                border: "1px solid #334155",
-                borderRadius: "16px",
-                padding: "24px",
-                marginBottom: "18px",
-              }}
-            >
-              <div
-                style={{
-                  fontWeight: "bold",
-                  marginBottom: "12px",
-                  color:
-                    message.type === "Assistant"
-                      ? "#a78bfa"
-                      : "#60a5fa",
-                }}
-              >
-                {message.type === "Assistant"
-                  ? `🤖 Question ${Math.ceil((index + 1) / 2)} — Interviewer`
-                  : "👤 Your Answer"}
-              </div>
+          ← Back to History
+        </button>
 
-              <p
-                style={{
-                  color: "#e2e8f0",
-                  lineHeight: "1.7",
-                  margin: 0,
-                }}
-              >
-                {message.message}
-              </p>
-            </div>
-          ))}
+        <div className="conversation-header">
+          <h1>Conversation History</h1>
+
+          <p>
+            Complete interview questions and answers.
+          </p>
         </div>
-      )}
+
+        {messages.length === 0 ? (
+          <div className="conversation-empty">
+            No conversation found.
+          </div>
+        ) : (
+          <div className="conversation-list">
+            {messages.map((message, index) => (
+              <div
+                key={message.id}
+                className={`conversation-message ${
+                  message.type === "Assistant"
+                    ? "interviewer-message"
+                    : "candidate-message"
+                }`}
+              >
+                <div className="message-label">
+                  {message.type === "Assistant"
+                    ? `🤖 Question ${Math.ceil(
+                        (index + 1) / 2
+                      )} — Interviewer`
+                    : "👤 Your Answer"}
+                </div>
+
+                <p className="message-text">
+                  {message.message}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+
+      </div>
     </div>
   );
 }
