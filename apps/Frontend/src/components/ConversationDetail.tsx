@@ -19,9 +19,20 @@ export default function ConversationDetail() {
   useEffect(() => {
     async function fetchConversation() {
       try {
-        const response = await fetch(
-          `http://localhost:3001/api/v1/interview/${id}/conversation`
-        );
+        const token = localStorage.getItem("token");
+
+        if (!token) {
+          throw new Error("Authentication required");
+        }
+
+const response = await fetch(
+  `http://localhost:3001/api/v1/interview/${id}/conversation`,
+  {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  }
+);
 
         const data = await response.json();
 

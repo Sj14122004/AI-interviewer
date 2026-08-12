@@ -23,6 +23,9 @@ model Interview {
 
   isActive      Boolean @default(true)
   candidateName String?
+  createdAt     DateTime @default(now())
+
+  duration Int @default(0)
 
   githubMetadata Json
   resumeText     String

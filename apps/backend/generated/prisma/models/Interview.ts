@@ -27,11 +27,13 @@ export type AggregateInterview = {
 }
 
 export type InterviewAvgAggregateOutputType = {
+  duration: number | null
   score: number | null
   stageQuestionCount: number | null
 }
 
 export type InterviewSumAggregateOutputType = {
+  duration: number | null
   score: number | null
   stageQuestionCount: number | null
 }
@@ -40,6 +42,8 @@ export type InterviewMinAggregateOutputType = {
   id: string | null
   isActive: boolean | null
   candidateName: string | null
+  createdAt: Date | null
+  duration: number | null
   resumeText: string | null
   resumeId: string | null
   status: $Enums.InterviewStatus | null
@@ -55,6 +59,8 @@ export type InterviewMaxAggregateOutputType = {
   id: string | null
   isActive: boolean | null
   candidateName: string | null
+  createdAt: Date | null
+  duration: number | null
   resumeText: string | null
   resumeId: string | null
   status: $Enums.InterviewStatus | null
@@ -70,6 +76,8 @@ export type InterviewCountAggregateOutputType = {
   id: number
   isActive: number
   candidateName: number
+  createdAt: number
+  duration: number
   githubMetadata: number
   resumeText: number
   resumeId: number
@@ -85,11 +93,13 @@ export type InterviewCountAggregateOutputType = {
 
 
 export type InterviewAvgAggregateInputType = {
+  duration?: true
   score?: true
   stageQuestionCount?: true
 }
 
 export type InterviewSumAggregateInputType = {
+  duration?: true
   score?: true
   stageQuestionCount?: true
 }
@@ -98,6 +108,8 @@ export type InterviewMinAggregateInputType = {
   id?: true
   isActive?: true
   candidateName?: true
+  createdAt?: true
+  duration?: true
   resumeText?: true
   resumeId?: true
   status?: true
@@ -113,6 +125,8 @@ export type InterviewMaxAggregateInputType = {
   id?: true
   isActive?: true
   candidateName?: true
+  createdAt?: true
+  duration?: true
   resumeText?: true
   resumeId?: true
   status?: true
@@ -128,6 +142,8 @@ export type InterviewCountAggregateInputType = {
   id?: true
   isActive?: true
   candidateName?: true
+  createdAt?: true
+  duration?: true
   githubMetadata?: true
   resumeText?: true
   resumeId?: true
@@ -231,6 +247,8 @@ export type InterviewGroupByOutputType = {
   id: string
   isActive: boolean
   candidateName: string | null
+  createdAt: Date
+  duration: number
   githubMetadata: runtime.JsonValue
   resumeText: string
   resumeId: string | null
@@ -270,6 +288,8 @@ export type InterviewWhereInput = {
   id?: Prisma.StringFilter<"Interview"> | string
   isActive?: Prisma.BoolFilter<"Interview"> | boolean
   candidateName?: Prisma.StringNullableFilter<"Interview"> | string | null
+  createdAt?: Prisma.DateTimeFilter<"Interview"> | Date | string
+  duration?: Prisma.IntFilter<"Interview"> | number
   githubMetadata?: Prisma.JsonFilter<"Interview">
   resumeText?: Prisma.StringFilter<"Interview"> | string
   resumeId?: Prisma.StringNullableFilter<"Interview"> | string | null
@@ -290,6 +310,8 @@ export type InterviewOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   candidateName?: Prisma.SortOrderInput | Prisma.SortOrder
+  createdAt?: Prisma.SortOrder
+  duration?: Prisma.SortOrder
   githubMetadata?: Prisma.SortOrder
   resumeText?: Prisma.SortOrder
   resumeId?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -313,6 +335,8 @@ export type InterviewWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.InterviewWhereInput | Prisma.InterviewWhereInput[]
   isActive?: Prisma.BoolFilter<"Interview"> | boolean
   candidateName?: Prisma.StringNullableFilter<"Interview"> | string | null
+  createdAt?: Prisma.DateTimeFilter<"Interview"> | Date | string
+  duration?: Prisma.IntFilter<"Interview"> | number
   githubMetadata?: Prisma.JsonFilter<"Interview">
   resumeText?: Prisma.StringFilter<"Interview"> | string
   resumeId?: Prisma.StringNullableFilter<"Interview"> | string | null
@@ -333,6 +357,8 @@ export type InterviewOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   candidateName?: Prisma.SortOrderInput | Prisma.SortOrder
+  createdAt?: Prisma.SortOrder
+  duration?: Prisma.SortOrder
   githubMetadata?: Prisma.SortOrder
   resumeText?: Prisma.SortOrder
   resumeId?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -357,6 +383,8 @@ export type InterviewScalarWhereWithAggregatesInput = {
   id?: Prisma.StringWithAggregatesFilter<"Interview"> | string
   isActive?: Prisma.BoolWithAggregatesFilter<"Interview"> | boolean
   candidateName?: Prisma.StringNullableWithAggregatesFilter<"Interview"> | string | null
+  createdAt?: Prisma.DateTimeWithAggregatesFilter<"Interview"> | Date | string
+  duration?: Prisma.IntWithAggregatesFilter<"Interview"> | number
   githubMetadata?: Prisma.JsonWithAggregatesFilter<"Interview">
   resumeText?: Prisma.StringWithAggregatesFilter<"Interview"> | string
   resumeId?: Prisma.StringNullableWithAggregatesFilter<"Interview"> | string | null
@@ -373,6 +401,8 @@ export type InterviewCreateInput = {
   id?: string
   isActive?: boolean
   candidateName?: string | null
+  createdAt?: Date | string
+  duration?: number
   githubMetadata: Prisma.JsonNullValueInput | runtime.InputJsonValue
   resumeText: string
   status: $Enums.InterviewStatus
@@ -391,6 +421,8 @@ export type InterviewUncheckedCreateInput = {
   id?: string
   isActive?: boolean
   candidateName?: string | null
+  createdAt?: Date | string
+  duration?: number
   githubMetadata: Prisma.JsonNullValueInput | runtime.InputJsonValue
   resumeText: string
   resumeId?: string | null
@@ -409,6 +441,8 @@ export type InterviewUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   candidateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  duration?: Prisma.IntFieldUpdateOperationsInput | number
   githubMetadata?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   resumeText?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumInterviewStatusFieldUpdateOperationsInput | $Enums.InterviewStatus
@@ -427,6 +461,8 @@ export type InterviewUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   candidateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  duration?: Prisma.IntFieldUpdateOperationsInput | number
   githubMetadata?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   resumeText?: Prisma.StringFieldUpdateOperationsInput | string
   resumeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -445,6 +481,8 @@ export type InterviewCreateManyInput = {
   id?: string
   isActive?: boolean
   candidateName?: string | null
+  createdAt?: Date | string
+  duration?: number
   githubMetadata: Prisma.JsonNullValueInput | runtime.InputJsonValue
   resumeText: string
   resumeId?: string | null
@@ -461,6 +499,8 @@ export type InterviewUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   candidateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  duration?: Prisma.IntFieldUpdateOperationsInput | number
   githubMetadata?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   resumeText?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumInterviewStatusFieldUpdateOperationsInput | $Enums.InterviewStatus
@@ -475,6 +515,8 @@ export type InterviewUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   candidateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  duration?: Prisma.IntFieldUpdateOperationsInput | number
   githubMetadata?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   resumeText?: Prisma.StringFieldUpdateOperationsInput | string
   resumeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -501,6 +543,8 @@ export type InterviewCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   candidateName?: Prisma.SortOrder
+  createdAt?: Prisma.SortOrder
+  duration?: Prisma.SortOrder
   githubMetadata?: Prisma.SortOrder
   resumeText?: Prisma.SortOrder
   resumeId?: Prisma.SortOrder
@@ -514,6 +558,7 @@ export type InterviewCountOrderByAggregateInput = {
 }
 
 export type InterviewAvgOrderByAggregateInput = {
+  duration?: Prisma.SortOrder
   score?: Prisma.SortOrder
   stageQuestionCount?: Prisma.SortOrder
 }
@@ -522,6 +567,8 @@ export type InterviewMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   candidateName?: Prisma.SortOrder
+  createdAt?: Prisma.SortOrder
+  duration?: Prisma.SortOrder
   resumeText?: Prisma.SortOrder
   resumeId?: Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -537,6 +584,8 @@ export type InterviewMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   candidateName?: Prisma.SortOrder
+  createdAt?: Prisma.SortOrder
+  duration?: Prisma.SortOrder
   resumeText?: Prisma.SortOrder
   resumeId?: Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -549,6 +598,7 @@ export type InterviewMinOrderByAggregateInput = {
 }
 
 export type InterviewSumOrderByAggregateInput = {
+  duration?: Prisma.SortOrder
   score?: Prisma.SortOrder
   stageQuestionCount?: Prisma.SortOrder
 }
@@ -608,20 +658,20 @@ export type NullableStringFieldUpdateOperationsInput = {
   set?: string | null
 }
 
-export type EnumInterviewStatusFieldUpdateOperationsInput = {
-  set?: $Enums.InterviewStatus
-}
-
-export type NullableIntFieldUpdateOperationsInput = {
-  set?: number | null
+export type IntFieldUpdateOperationsInput = {
+  set?: number
   increment?: number
   decrement?: number
   multiply?: number
   divide?: number
 }
 
-export type IntFieldUpdateOperationsInput = {
-  set?: number
+export type EnumInterviewStatusFieldUpdateOperationsInput = {
+  set?: $Enums.InterviewStatus
+}
+
+export type NullableIntFieldUpdateOperationsInput = {
+  set?: number | null
   increment?: number
   decrement?: number
   multiply?: number
@@ -702,6 +752,8 @@ export type InterviewCreateWithoutUserInput = {
   id?: string
   isActive?: boolean
   candidateName?: string | null
+  createdAt?: Date | string
+  duration?: number
   githubMetadata: Prisma.JsonNullValueInput | runtime.InputJsonValue
   resumeText: string
   status: $Enums.InterviewStatus
@@ -719,6 +771,8 @@ export type InterviewUncheckedCreateWithoutUserInput = {
   id?: string
   isActive?: boolean
   candidateName?: string | null
+  createdAt?: Date | string
+  duration?: number
   githubMetadata: Prisma.JsonNullValueInput | runtime.InputJsonValue
   resumeText: string
   resumeId?: string | null
@@ -765,6 +819,8 @@ export type InterviewScalarWhereInput = {
   id?: Prisma.StringFilter<"Interview"> | string
   isActive?: Prisma.BoolFilter<"Interview"> | boolean
   candidateName?: Prisma.StringNullableFilter<"Interview"> | string | null
+  createdAt?: Prisma.DateTimeFilter<"Interview"> | Date | string
+  duration?: Prisma.IntFilter<"Interview"> | number
   githubMetadata?: Prisma.JsonFilter<"Interview">
   resumeText?: Prisma.StringFilter<"Interview"> | string
   resumeId?: Prisma.StringNullableFilter<"Interview"> | string | null
@@ -781,6 +837,8 @@ export type InterviewCreateWithoutResumeInput = {
   id?: string
   isActive?: boolean
   candidateName?: string | null
+  createdAt?: Date | string
+  duration?: number
   githubMetadata: Prisma.JsonNullValueInput | runtime.InputJsonValue
   resumeText: string
   status: $Enums.InterviewStatus
@@ -798,6 +856,8 @@ export type InterviewUncheckedCreateWithoutResumeInput = {
   id?: string
   isActive?: boolean
   candidateName?: string | null
+  createdAt?: Date | string
+  duration?: number
   githubMetadata: Prisma.JsonNullValueInput | runtime.InputJsonValue
   resumeText: string
   status: $Enums.InterviewStatus
@@ -841,6 +901,8 @@ export type InterviewCreateWithoutAnalyticsInput = {
   id?: string
   isActive?: boolean
   candidateName?: string | null
+  createdAt?: Date | string
+  duration?: number
   githubMetadata: Prisma.JsonNullValueInput | runtime.InputJsonValue
   resumeText: string
   status: $Enums.InterviewStatus
@@ -858,6 +920,8 @@ export type InterviewUncheckedCreateWithoutAnalyticsInput = {
   id?: string
   isActive?: boolean
   candidateName?: string | null
+  createdAt?: Date | string
+  duration?: number
   githubMetadata: Prisma.JsonNullValueInput | runtime.InputJsonValue
   resumeText: string
   resumeId?: string | null
@@ -891,6 +955,8 @@ export type InterviewUpdateWithoutAnalyticsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   candidateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  duration?: Prisma.IntFieldUpdateOperationsInput | number
   githubMetadata?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   resumeText?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumInterviewStatusFieldUpdateOperationsInput | $Enums.InterviewStatus
@@ -908,6 +974,8 @@ export type InterviewUncheckedUpdateWithoutAnalyticsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   candidateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  duration?: Prisma.IntFieldUpdateOperationsInput | number
   githubMetadata?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   resumeText?: Prisma.StringFieldUpdateOperationsInput | string
   resumeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -925,6 +993,8 @@ export type InterviewCreateWithoutConversationsInput = {
   id?: string
   isActive?: boolean
   candidateName?: string | null
+  createdAt?: Date | string
+  duration?: number
   githubMetadata: Prisma.JsonNullValueInput | runtime.InputJsonValue
   resumeText: string
   status: $Enums.InterviewStatus
@@ -942,6 +1012,8 @@ export type InterviewUncheckedCreateWithoutConversationsInput = {
   id?: string
   isActive?: boolean
   candidateName?: string | null
+  createdAt?: Date | string
+  duration?: number
   githubMetadata: Prisma.JsonNullValueInput | runtime.InputJsonValue
   resumeText: string
   resumeId?: string | null
@@ -975,6 +1047,8 @@ export type InterviewUpdateWithoutConversationsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   candidateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  duration?: Prisma.IntFieldUpdateOperationsInput | number
   githubMetadata?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   resumeText?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumInterviewStatusFieldUpdateOperationsInput | $Enums.InterviewStatus
@@ -992,6 +1066,8 @@ export type InterviewUncheckedUpdateWithoutConversationsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   candidateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  duration?: Prisma.IntFieldUpdateOperationsInput | number
   githubMetadata?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   resumeText?: Prisma.StringFieldUpdateOperationsInput | string
   resumeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1009,6 +1085,8 @@ export type InterviewCreateManyUserInput = {
   id?: string
   isActive?: boolean
   candidateName?: string | null
+  createdAt?: Date | string
+  duration?: number
   githubMetadata: Prisma.JsonNullValueInput | runtime.InputJsonValue
   resumeText: string
   resumeId?: string | null
@@ -1024,6 +1102,8 @@ export type InterviewUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   candidateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  duration?: Prisma.IntFieldUpdateOperationsInput | number
   githubMetadata?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   resumeText?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumInterviewStatusFieldUpdateOperationsInput | $Enums.InterviewStatus
@@ -1041,6 +1121,8 @@ export type InterviewUncheckedUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   candidateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  duration?: Prisma.IntFieldUpdateOperationsInput | number
   githubMetadata?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   resumeText?: Prisma.StringFieldUpdateOperationsInput | string
   resumeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1058,6 +1140,8 @@ export type InterviewUncheckedUpdateManyWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   candidateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  duration?: Prisma.IntFieldUpdateOperationsInput | number
   githubMetadata?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   resumeText?: Prisma.StringFieldUpdateOperationsInput | string
   resumeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1073,6 +1157,8 @@ export type InterviewCreateManyResumeInput = {
   id?: string
   isActive?: boolean
   candidateName?: string | null
+  createdAt?: Date | string
+  duration?: number
   githubMetadata: Prisma.JsonNullValueInput | runtime.InputJsonValue
   resumeText: string
   status: $Enums.InterviewStatus
@@ -1088,6 +1174,8 @@ export type InterviewUpdateWithoutResumeInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   candidateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  duration?: Prisma.IntFieldUpdateOperationsInput | number
   githubMetadata?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   resumeText?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumInterviewStatusFieldUpdateOperationsInput | $Enums.InterviewStatus
@@ -1105,6 +1193,8 @@ export type InterviewUncheckedUpdateWithoutResumeInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   candidateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  duration?: Prisma.IntFieldUpdateOperationsInput | number
   githubMetadata?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   resumeText?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumInterviewStatusFieldUpdateOperationsInput | $Enums.InterviewStatus
@@ -1122,6 +1212,8 @@ export type InterviewUncheckedUpdateManyWithoutResumeInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   candidateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  duration?: Prisma.IntFieldUpdateOperationsInput | number
   githubMetadata?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   resumeText?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumInterviewStatusFieldUpdateOperationsInput | $Enums.InterviewStatus
@@ -1168,6 +1260,8 @@ export type InterviewSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   id?: boolean
   isActive?: boolean
   candidateName?: boolean
+  createdAt?: boolean
+  duration?: boolean
   githubMetadata?: boolean
   resumeText?: boolean
   resumeId?: boolean
@@ -1189,6 +1283,8 @@ export type InterviewSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ext
   id?: boolean
   isActive?: boolean
   candidateName?: boolean
+  createdAt?: boolean
+  duration?: boolean
   githubMetadata?: boolean
   resumeText?: boolean
   resumeId?: boolean
@@ -1207,6 +1303,8 @@ export type InterviewSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ext
   id?: boolean
   isActive?: boolean
   candidateName?: boolean
+  createdAt?: boolean
+  duration?: boolean
   githubMetadata?: boolean
   resumeText?: boolean
   resumeId?: boolean
@@ -1225,6 +1323,8 @@ export type InterviewSelectScalar = {
   id?: boolean
   isActive?: boolean
   candidateName?: boolean
+  createdAt?: boolean
+  duration?: boolean
   githubMetadata?: boolean
   resumeText?: boolean
   resumeId?: boolean
@@ -1237,7 +1337,7 @@ export type InterviewSelectScalar = {
   userId?: boolean
 }
 
-export type InterviewOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "isActive" | "candidateName" | "githubMetadata" | "resumeText" | "resumeId" | "status" | "score" | "previousQuestion" | "previousAnswer" | "stage" | "stageQuestionCount" | "userId", ExtArgs["result"]["interview"]>
+export type InterviewOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "isActive" | "candidateName" | "createdAt" | "duration" | "githubMetadata" | "resumeText" | "resumeId" | "status" | "score" | "previousQuestion" | "previousAnswer" | "stage" | "stageQuestionCount" | "userId", ExtArgs["result"]["interview"]>
 export type InterviewInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   resume?: boolean | Prisma.Interview$resumeArgs<ExtArgs>
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -1266,6 +1366,8 @@ export type $InterviewPayload<ExtArgs extends runtime.Types.Extensions.InternalA
     id: string
     isActive: boolean
     candidateName: string | null
+    createdAt: Date
+    duration: number
     githubMetadata: runtime.JsonValue
     resumeText: string
     resumeId: string | null
@@ -1706,6 +1808,8 @@ export interface InterviewFieldRefs {
   readonly id: Prisma.FieldRef<"Interview", 'String'>
   readonly isActive: Prisma.FieldRef<"Interview", 'Boolean'>
   readonly candidateName: Prisma.FieldRef<"Interview", 'String'>
+  readonly createdAt: Prisma.FieldRef<"Interview", 'DateTime'>
+  readonly duration: Prisma.FieldRef<"Interview", 'Int'>
   readonly githubMetadata: Prisma.FieldRef<"Interview", 'Json'>
   readonly resumeText: Prisma.FieldRef<"Interview", 'String'>
   readonly resumeId: Prisma.FieldRef<"Interview", 'String'>
