@@ -17,11 +17,27 @@ import { generateInterviewAnalytics } from "./groq";
 import { registerUser, loginUser } from "./auth/auth";
 import { authenticate } from "./auth/middleware";
 import type { AuthRequest } from "./auth/middleware";
+import crypto from "crypto";
+import { generateEmbedding } from "./Embedding";
+import { retrieveRelevantChunks } from "./Retrieval";
 const app = express();
 
 const upload = multer({
   dest: "uploads/",
 });
+
+
+function splitTextIntoChunks(text: string, chunkSize = 800) {
+  const words = text.split(/\s+/);
+  const chunks: string[] = [];
+
+  for (let i = 0; i < words.length; i += chunkSize) {
+    chunks.push(words.slice(i, i + chunkSize).join(" "));
+  }
+
+  return chunks.filter((chunk) => chunk.trim().length > 0);
+}
+
 
 app.use(cors());
 app.use(express.json());
@@ -33,7 +49,14 @@ app.post(
   async (req: AuthRequest, res) => {
     try {
       
+      if (!req.userId) {
+          return res.status(401).json({
+          success: false,
+          message: "Authentication required",
+        });
+      }
 
+const userId = req.userId;
       console.log("req.body:", req.body);
 
 const { success, data } = preInterviewBody.safeParse(req.body);
@@ -51,6 +74,8 @@ if (req.file) {
 
     resumeText = await readPdf(req.file.path);
 
+
+  
     candidateName =
       extractCandidateName(resumeText);
         console.log("========== CANDIDATE NAME ==========");
@@ -59,16 +84,85 @@ if (req.file) {
    
 }
 
-      const githubData = await getGithubData(data.github);
+    const githubData = await getGithubData(data.github);
 
-      const interview = await prisma.interview.create({
+// Create Resume
+const resumeHash = crypto
+  .createHash("sha256")
+  .update(resumeText)
+  .digest("hex");
+
+let resume = await prisma.resume.findUnique({
+  where: {
+    userId_hash: {
+      userId,
+      hash: resumeHash,
+    },
+  },
+});
+
+if (!resume) {
+  console.log("RESUME CREATE DATA:", {
+  userId,
+  fileName: req.file?.originalname,
+  textLength: resumeText.length,
+  hash: resumeHash,
+});
+
+  const newResume = await prisma.resume.create({
+    data: {
+      userId,
+      fileName: req.file?.originalname ?? "resume.pdf",
+      text: resumeText,
+      hash: resumeHash,
+    },
+  });
+
+  const chunks = splitTextIntoChunks(resumeText);
+
+  if (chunks.length > 0) {
+    const chunkData = [];
+
+for (let index = 0; index < chunks.length; index++) {
+  const chunk = chunks[index]!;
+
+  const embedding = await generateEmbedding(chunk);
+
+  chunkData.push({
+    resumeId: newResume.id,
+    content: chunk,
+    chunkIndex: index,
+    embedding: embedding as any,
+  });
+}
+
+if (chunkData.length > 0) {
+  await prisma.resumeChunk.createMany({
+    data: chunkData,
+  });
+}
+  }
+
+  resume = newResume;
+
+  console.log("NEW RESUME SAVED:", resume.id);
+} else {
+  console.log("EXISTING RESUME REUSED:", resume.id);
+}
+
+// Save chunks
+
+
+// Create Interview
+const interview = await prisma.interview.create({
   data: {
     candidateName,
     githubMetadata: githubData,
     resumeText,
     status: "Pre",
-    userId: req.userId,
-  }
+    userId,
+    resumeId: resume.id,
+  },
 });
         
 
@@ -95,21 +189,42 @@ app.post(
   upload.single("audio"),
   async (req, res) => {
     try {
+      // 1. Check audio file
       if (!req.file) {
         return res.status(400).json({
           success: false,
           message: "Audio file is required",
         });
       }
-      const interviewId = req.body.interviewId; // Reads interview ID
-    //TODO console.log("Interview ID in transcribe:", interviewId);
-        const interview = await prisma.interview.findUnique({
+
+      // 2. Check interview ID
+      const interviewId = req.body.interviewId;
+
+      if (!interviewId) {
+        return res.status(400).json({
+          success: false,
+          message: "Interview ID is required",
+        });
+      }
+
+      console.log("Interview ID:", interviewId);
+
+      // 3. Find interview
+      const interview = await prisma.interview.findUnique({
         where: {
           id: interviewId,
         },
       });
 
-      if (!interview || !interview.isActive) {
+      if (!interview) {
+        return res.status(404).json({
+          success: false,
+          message: "Interview not found",
+        });
+      }
+
+      // 4. Check if interview is still active
+      if (!interview.isActive) {
         return res.status(200).json({
           success: false,
           stopped: true,
@@ -117,255 +232,263 @@ app.post(
         });
       }
 
-     
+      // 5. Get previous messages
       const messages = await prisma.message.findMany({
-  where: {
-    interviewId,
-  },
-});
-console.log("Messages found:", messages.length);
-console.log(messages);
-      if(!interviewId) {
-        return res.status(400).json({
-          success: false,
-          message: "Interview ID is required",
-        })
-      }
-     
-      const activeInterview = await prisma.interview.findUnique({
-        
-        where:{
-          id: interviewId,
-
+        where: {
+          interviewId,
+        },
+        orderBy: {
+          createdAt: "asc",
         },
       });
-      
-      if(!interview) {
-        return res.status(404).json({
-          success: false,
-          message: "Interview not found",
-        });
-      }
-      let questionCount = interview?.stageQuestionCount ?? 0;
-     
+
+      console.log("Messages found:", messages.length);
+
+      // 6. Transcribe audio
       const transcript = await transcribeAudio(req.file.path);
 
-const answer = transcript.text.trim().toLowerCase();
+      const answer = transcript.text.trim().toLowerCase();
 
+      console.log("TRANSCRIPT:", transcript.text);
 
-const repeatQuestion =
-  answer.includes("repeat") ||
-  answer.includes("say the question again") ||
-  answer.includes("ask the question again") ||
-  answer.includes("could you repeat") ||
-  answer.includes("can you repeat");
+      // 7. Check if candidate wants question repeated
+      const repeatQuestion =
+        answer.includes("repeat") ||
+        answer.includes("say the question again") ||
+        answer.includes("ask the question again") ||
+        answer.includes("could you repeat") ||
+        answer.includes("can you repeat");
 
-if (repeatQuestion) {
-  const question = interview.previousQuestion ?? "";
+      if (repeatQuestion) {
+        const question = interview.previousQuestion ?? "";
 
-  const audio = await generateSpeech(question);
+        const audio = await generateSpeech(question);
 
-  return res.json({
-    success: true,
-    transcript,
-    question,
-    audioGenerated: !!audio,
-    repeated: true,
-  });
+        return res.json({
+          success: true,
+          transcript,
+          question,
+          audioGenerated: !!audio,
+          repeated: true,
+        });
+      }
+
+      // 8. Invalid/unclear answers
+      const invalidAnswers = [
+        "",
+        "you",
+        "thank you",
+        "yeah",
+        "yes",
+        "ok",
+        "okay",
+        "hmm",
+        "uh",
+        "um",
+      ];
+
+      if (invalidAnswers.includes(answer)) {
+        const repeatQuestion =
+          `Sorry, I couldn't clearly hear your answer. ${interview.previousQuestion}`;
+
+        const audio = await generateSpeech(repeatQuestion);
+
+        return res.json({
+          success: true,
+          transcript,
+          question: repeatQuestion,
+          audioGenerated: !!audio,
+        });
+      }
+
+      // 9. Check if candidate wants to skip
+      const skipped =
+        answer.includes("don't know") ||
+        answer.includes("dont know") ||
+        answer.includes("no idea") ||
+        answer.includes("skip") ||
+        answer.includes("next question") ||
+        answer.includes("can't answer");
+
+      // 10. Current stage
+      let nextStage = interview.stage ?? "Introduction";
+
+      let questionCount =
+        interview.stageQuestionCount ?? 0;
+
+      let question = "";
+      let audio: Buffer | null = null;
+
+      // 11. Check greeting
+      const isGreetingQuestion =
+        interview.previousQuestion?.includes(
+          "How are you doing today?"
+        );
+
+      if (isGreetingQuestion) {
+        nextStage = "Introduction";
+        questionCount = 0;
+
+        question =
+          "Could you please introduce yourself and tell me a little about your background and experience as a Full Stack Developer?";
+
+        audio = await generateSpeech(question);
+
+      } else {
+
+        // 12. Increase question count
+        if (!skipped) {
+          questionCount++;
+        }
+
+        // 13. Stage transitions
+        if (
+          nextStage === "Introduction" &&
+          questionCount >= 1
+        ) {
+          nextStage = "Resume";
+          questionCount = 0;
+        }
+
+        else if (
+          nextStage === "Resume" &&
+          questionCount >= 3
+        ) {
+          nextStage = "GitHub";
+          questionCount = 0;
+        }
+
+        else if (
+          nextStage === "GitHub" &&
+          questionCount >= 2
+        ) {
+          nextStage = "Technical";
+          questionCount = 0;
+        }
+
+        else if (
+          nextStage === "Technical" &&
+          questionCount >= 8
+        ) {
+          nextStage = "HR";
+          questionCount = 0;
+        }
+
+        else if (
+          nextStage === "HR" &&
+          questionCount >= 3
+        ) {
+          nextStage = "Feedback";
+          questionCount = 0;
+        }
+        
+        
+        // 14. Create interview context
+        let relevantResumeText = interview.resumeText;
+console.log("🔥 Resume ID:", interview.resumeId);
+if (interview.resumeId) {
+    console.log("🔥 RAG STARTED");
+  const relevantChunks = await retrieveRelevantChunks(
+    interview.resumeId,
+    transcript.text,
+    3
+  );
+  console.log("🔥 Chunks found:", relevantChunks.length);
+  relevantResumeText = relevantChunks
+    .map((chunk) => chunk.content)
+    .join("\n\n");
+
+  console.log("========== RAG CHUNKS ==========");
+  console.log(relevantResumeText);
+  console.log("================================");
 }
 
+const context: InterviewContext = {
+  candidateName: interview.candidateName ?? "",
+  role: "Full Stack Developer",
+  experience: "Fresher",
+  stage: nextStage,
 
-const invalidAnswers = [
-  "",
-  "you",
-  "thank you",
-  "yeah",
-  "yes",
-  "ok",
-  "okay",
-  "hmm",
-  "uh",
-  "um",
-];
+  previousQuestion:
+    interview.previousQuestion ??
+    "Please introduce yourself.",
 
-if (invalidAnswers.includes(answer)) {
-  const repeatQuestion =
-    `Sorry, I couldn't clearly hear your answer. ${interview.previousQuestion}`;
+  previousAnswer: transcript.text,
 
-  const audio = await generateSpeech(repeatQuestion);
+  history: [
+    ...messages.map(
+      (msg) => `${msg.type}: ${msg.message}`
+    ),
+    `User: ${transcript.text}`,
+  ],
 
-  return res.json({
-    success: true,
-    transcript,
-    question: repeatQuestion,
-    audioGenerated: true,
-  });
+  resumeText: relevantResumeText,
+};
+        // 15. Generate next question
+        question =
+          (await generateInterviewQuestion(context)) ?? "";
 
-}
+        question = question
+          .replace(/\n+/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
 
-const skipped =
-  answer.includes("don't know") ||
-  answer.includes("dont know") ||
-  answer.includes("no idea") ||
-  answer.includes("skip") ||
-  answer.includes("next question") ||
-  answer.includes("can't answer") ||
-  answer.includes("repeat") ||
-  answer.includes("repeat the question") ||
-  answer.includes("say the question again") ||
-  answer.includes("ask the question again") ||
-  answer.includes("could you repeat") ||
-  answer.includes("can you repeat");
+        // 16. Generate speech
+        audio = await generateSpeech(question);
+      }
 
+      // 17. Update interview
+      await prisma.interview.update({
+        where: {
+          id: interviewId,
+        },
 
+        data: {
+          previousQuestion: question,
+          previousAnswer: transcript.text,
+          stage: nextStage,
+          stageQuestionCount: questionCount,
+        },
+      });
 
+      // 18. Save conversation
+      await prisma.message.createMany({
+        data: [
+          {
+            message: transcript.text,
+            type: MessageType.User,
+            interviewId,
+          },
+          {
+            message: question,
+            type: MessageType.Assistant,
+            interviewId,
+          },
+        ],
+      });
 
-  
-let nextStage = interview.stage ?? "Introduction";
+      // 19. Send response
+      return res.json({
+        success: true,
+        transcript,
+        question,
+        audioGenerated: !!audio,
+      });
 
-let question = "";
-let audio: Buffer | null = null;
-
-
-
-  const isGreetingQuestion =
-    interview.previousQuestion?.includes(
-      "How are you doing today?"
-    );
-
-  if (isGreetingQuestion) {
-
-    nextStage = "Introduction";
-    questionCount = 0;
-
-    question =
-      "Could you please introduce yourself and tell me a little about your background and experience as a Full Stack Developer?";
-
-    audio = await generateSpeech(question);
-
-  } else {
-
-    if (!skipped) {
-      questionCount++;
-    }
-
-    if (
-      nextStage === "Introduction" &&
-      questionCount >= 1
-    ) {
-      nextStage = "Resume";
-      questionCount = 0;
-    }
-
-    else if (
-      nextStage === "Resume" &&
-      questionCount >= 3
-    ) {
-      nextStage = "GitHub";
-      questionCount = 0;
-    }
-
-    else if (
-      nextStage === "GitHub" &&
-      questionCount >= 2
-    ) {
-      nextStage = "Technical";
-      questionCount = 0;
-    }
-
-    else if (
-      nextStage === "Technical" &&
-      questionCount >= 8
-    ) {
-      nextStage = "HR";
-      questionCount = 0;
-    }
-
-    else if (
-      nextStage === "HR" &&
-      questionCount >= 3
-    ) {
-      nextStage = "Feedback";
-      questionCount = 0;
-    }
-
-    const context: InterviewContext = {
-      candidateName: interview.candidateName ?? "",
-      role: "Full Stack Developer",
-      experience: "Fresher",
-      stage: nextStage,
-      previousQuestion:
-        interview.previousQuestion ??
-        "Please introduce yourself.",
-      previousAnswer: transcript.text,
-
-      history: [
-        ...messages.map(
-          (msg) => `${msg.type}: ${msg.message}`
-        ),
-        `User: ${transcript.text}`,
-      ],
-
-      resumeText: interview.resumeText,
-    };
-
-    question =
-      (await generateInterviewQuestion(context)) ?? "";
-
-    question = question
-      .replace(/\n+/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-
-    audio = await generateSpeech(question);
-  }
-
-  await prisma.interview.update({
-    where: {
-      id: interviewId,
-    },
-
-    data: {
-      previousQuestion: question,
-      previousAnswer: transcript.text,
-      stage: nextStage,
-      stageQuestionCount: questionCount,
-    },
-  });
-
-  await prisma.message.createMany({
-    data: [
-      {
-        message: transcript.text,
-        type: MessageType.User,
-        interviewId,
-      },
-      {
-        message: question,
-        type: MessageType.Assistant,
-        interviewId,
-      },
-    ],
-  });
-
-  return res.json({
-    success: true,
-    transcript,
-    question,
-    audioGenerated: !!audio,
-  });
-
-} catch (error) {
-
-  console.error("Transcription failed:", error);
+    } catch (error) {
+  console.error("========== TRANSCRIPTION ERROR ==========");
+  console.error(error);
+  console.error("==========================================");
 
   return res.status(500).json({
     success: false,
-    message: "Transcription failed",
+    message: error instanceof Error
+      ? error.message
+      : String(error),
   });
-
 }
-});
+  }
+);
 // 👇 PASTE HERE
 app.post("/api/v1/speak", async (req, res) => {
   try {
