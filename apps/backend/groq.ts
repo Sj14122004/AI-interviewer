@@ -335,6 +335,10 @@ Output ONLY ONE interview question.
 // GENERATE INTERVIEW ANALYTICS
 // =====================================================
 
+// =====================================================
+// GENERATE INTERVIEW ANALYTICS
+// =====================================================
+
 export async function generateInterviewAnalytics(
   conversation: string
 ) {
@@ -343,9 +347,144 @@ You are a strict senior software engineering interviewer.
 
 Evaluate the candidate ONLY from the interview conversation below.
 
+Do NOT assume skills that the candidate did not demonstrate.
+
+Do NOT give a high score simply because the candidate mentioned
+a technology or project.
+
+Every score must be supported by actual evidence from the
+candidate's answers.
+
+=====================================================
+SCORING SYSTEM
+=====================================================
+
+Technical Score:
+
+0-20   = Almost no technical understanding demonstrated
+21-40  = Very weak technical understanding
+41-60  = Basic understanding with significant gaps
+61-75  = Good understanding with some gaps
+76-90  = Strong technical understanding
+91-100 = Exceptional technical depth demonstrated repeatedly
+
+Communication Score:
+
+0-20   = Very difficult to understand
+21-40  = Poor clarity and structure
+41-60  = Understandable but inconsistent
+61-75  = Generally clear and understandable
+76-90  = Clear, structured and effective
+91-100 = Exceptional communication
+
+Confidence Score:
+
+0-20   = Extremely hesitant or unable to answer
+21-40  = Low confidence
+41-60  = Some hesitation but can answer
+61-75  = Generally confident
+76-90  = Strong confidence
+91-100 = Highly confident and consistent
+
+Problem Solving Score:
+
+0-20   = No problem-solving ability demonstrated
+21-40  = Weak reasoning
+41-60  = Basic reasoning
+61-75  = Good reasoning
+76-90  = Strong analytical/problem-solving ability
+91-100 = Exceptional reasoning demonstrated
+
+=====================================================
+IMPORTANT SCORING RULES
+=====================================================
+
+1. Score ONLY what the candidate actually demonstrated.
+
+2. Mentioning "React", "Node.js", "JavaScript", "SQL",
+   or another technology does NOT prove strong technical ability.
+
+3. If the candidate only gives short or superficial answers,
+   reduce the score.
+
+4. If the candidate cannot explain their own project,
+   reduce the technical score.
+
+5. If the candidate repeatedly gives incomplete answers,
+   reduce the relevant scores.
+
+6. If the candidate says "I don't know", "I'm not sure",
+   or cannot answer a question, do NOT punish the candidate
+   excessively, but consider that missing evidence.
+
+7. If the answer is unrelated to the question,
+   consider it weak evidence.
+
+8. Do NOT invent experience, projects, skills, or achievements.
+
+9. Do NOT assume that something exists just because it appears
+   in the resume. Evaluate what was actually demonstrated
+   during the interview.
+
+10. A candidate should NOT receive 80+ in a category unless
+    the conversation contains strong evidence supporting that score.
+
+11. A candidate should NOT receive 90+ unless exceptional evidence
+    is demonstrated repeatedly.
+
+12. Scores must be integers from 0 to 100.
+
+13. Overall score must represent the candidate's actual interview
+    performance, not simply the average of optimistic scores.
+
+=====================================================
+EVIDENCE
+=====================================================
+
+For each category, identify the strongest evidence from the
+candidate's actual answers.
+
+Technical evidence should consider:
+
+- Technical explanations
+- Architecture
+- APIs
+- Databases
+- Programming concepts
+- Technologies
+- Implementation details
+- Technical decision making
+
+Communication evidence should consider:
+
+- Clarity
+- Structure
+- Ability to explain
+- Relevance
+- Conciseness
+
+Confidence evidence should consider:
+
+- Hesitation
+- Ability to answer without excessive uncertainty
+- Consistency
+- Ability to explain decisions
+
+Problem-solving evidence should consider:
+
+- Logical reasoning
+- Debugging
+- Handling challenges
+- Analytical thinking
+- Explaining approaches
+
+=====================================================
+OUTPUT FORMAT
+=====================================================
+
 Return ONLY valid JSON.
 
-Required format:
+Use exactly this structure:
 
 {
   "overallScore": 0,
@@ -353,51 +492,31 @@ Required format:
   "communicationScore": 0,
   "confidenceScore": 0,
   "problemSolvingScore": 0,
+  "technicalEvidence": [],
+  "communicationEvidence": [],
+  "confidenceEvidence": [],
+  "problemSolvingEvidence": [],
   "strengths": [],
   "improvements": [],
   "feedback": ""
 }
 
-SCORING:
+Rules for the arrays:
 
-Technical:
-
-- Accuracy
-- Technical knowledge
-- Depth
-- Coding concepts
-
-Communication:
-
-- Clarity
-- Structure
-- Fluency
-
-Confidence:
-
-- Confidence
-- Hesitation
-- Ability to explain
-
-Problem Solving:
-
-- Logical thinking
-- Analytical ability
-- Approach
-
-RULES:
-
-- Every score MUST be an integer from 0 to 100.
-- Do not give everyone high scores.
-- Scores must reflect the actual interview.
-- Strengths must come from the candidate's answers.
-- Improvements must come from weaknesses shown during the interview.
-- Feedback must contain 3-5 sentences.
+- Each evidence array should contain 1-3 short statements.
+- Strengths should contain only demonstrated strengths.
+- Improvements should contain only weaknesses demonstrated
+  during the interview.
+- Do not invent weaknesses.
 - Do not use markdown.
+- Feedback must contain 3-5 sentences.
+- Do not include scores inside feedback.
 - Do not return code fences.
 - Return ONLY JSON.
 
-INTERVIEW:
+=====================================================
+INTERVIEW CONVERSATION
+=====================================================
 
 ${conversation}
 `;
@@ -412,25 +531,39 @@ ${conversation}
       },
     ],
 
-    temperature: 0.3,
-    max_tokens: 500,
+    temperature: 0.1,
+    max_tokens: 800,
   });
 
   const content =
     response.choices?.[0]?.message?.content?.trim();
 
   if (!content) {
-    throw new Error("Groq returned an empty analytics response.");
+    throw new Error(
+      "Groq returned an empty analytics response."
+    );
   }
 
   try {
-    return JSON.parse(content);
-  } catch (error) {
-    console.error(
-      "Invalid JSON returned by Groq:",
-      content
-    );
+  const analytics = JSON.parse(content);
 
-    throw error;
-  }
+  analytics.overallScore = Math.round(
+    (
+      analytics.technicalScore +
+      analytics.communicationScore +
+      analytics.confidenceScore +
+      analytics.problemSolvingScore
+    ) / 4
+  );
+
+  return analytics;
+
+} catch (error) {
+  console.error(
+    "Invalid JSON returned by Groq:",
+    content
+  );
+
+  throw error;
+}
 }

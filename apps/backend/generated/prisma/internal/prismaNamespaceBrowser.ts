@@ -90,6 +90,8 @@ export const InterviewScalarFieldEnum = {
   id: 'id',
   isActive: 'isActive',
   candidateName: 'candidateName',
+  createdAt: 'createdAt',
+  duration: 'duration',
   githubMetadata: 'githubMetadata',
   resumeText: 'resumeText',
   resumeId: 'resumeId',
