@@ -1,169 +1,1490 @@
-.home-container{
-    display:flex;
-    background:#eef2f7;
-    min-height:100vh;
-}
+/* =========================================================
+   HOME PAGE
+   IMPORTANT:
+   This file is scoped to .home-page-shell so it does NOT
+   affect Form, Interview, Analytics, etc.
+========================================================= */
 
-.home-content{
-    flex:1;
-    margin-left:280px;
-    padding:30px 40px;
-}
+.home-page-shell {
+    position: relative;
 
-/* ---------------- Welcome ---------------- */
-
-.welcome-section{
-    margin-bottom:25px;
-}
-
-.welcome-section h1{
-    font-size:38px;
-    color:#1e293b;
-    margin-bottom:10px;
-}
-
-.welcome-section p{
-    font-size:18px;
-    color:#64748b;
-    line-height:1.6;
-}
-
-/* ---------------- Hero Section ---------------- */
-
-.hero-wrapper{
-    display:flex;
-    justify-content:space-between;
-    align-items:flex-start;
-    gap:40px;
-}
-
-.hero-left{
-    flex:2;
-}
-
-.hero-image{
-    width:100%;
-    max-width:700px;
-    border-radius:20px;
-    box-shadow:0 12px 30px rgba(0,0,0,.1);
-}
-
-/* ---------------- Stats ---------------- */
-
-
-
-
-
-.feedback-section{
-    margin-top:50px;
-}
-
-.feedback-section h2{
-    margin-bottom:20px;
-    color:#1e293b;
-}
-
-.feedback-card{
-    background:#ffffff;
-    border-radius:16px;
-    padding:20px;
-    margin-bottom:18px;
-    box-shadow:0 8px 18px rgba(0,0,0,.08);
-
-    transition:.3s;
-}
-
-.feedback-card:hover{
-    transform:translateY(-5px);
-    box-shadow:0 15px 30px rgba(0,0,0,.12);
-}
-
-/* ---------------- Recent ---------------- */
-
-.recent{
-    margin-top:45px;
-}
-
-.recent h2{
-    margin-bottom:18px;
-    color:#1e293b;
-}
-
-.recent ul{
-    list-style:none;
-    padding:0;
-}
-
-.recent li{
-    background:white;
-    margin-bottom:12px;
-    padding:18px;
-    border-radius:14px;
-    box-shadow:0 5px 15px rgba(0,0,0,.06);
-    transition:.3s;
-}
-
-.recent li:hover{
-    transform:translateX(8px);
-    box-shadow:0 12px 24px rgba(0,0,0,.1);
-}
-
-/* ---------------- Animations ---------------- */
-
-@keyframes fadeUp{
-    from{
-        opacity:0;
-        transform:translateY(30px);
-    }
-    to{
-        opacity:1;
-        transform:translateY(0);
-    }
-}
-
-@keyframes pop{
-    0%{
-        transform:scale(.6);
-    }
-    70%{
-        transform:scale(1.15);
-    }
-    100%{
-        transform:scale(1);
-    }
-}
-
-.space{
-    height: 200px;
     width: 100%;
+    min-height: 100vh;
+
+    display: flex;
+
+    box-sizing: border-box;
+
+    overflow-x: hidden;
+
+    color: #e8f7ff;
+
+    /*
+        HOME BACKGROUND ONLY
+        assets:
+        src/assets/home-bg.jpg
+    */
+    background:
+        linear-gradient(
+            rgba(2, 8, 18, 0.38),
+            rgba(2, 8, 18, 0.58)
+        ),
+        url("../src/assets/home-bg.jpg");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+
+    background-attachment: fixed;
+
+    animation:
+        homeBackgroundMove 18s ease-in-out infinite alternate;
 }
 
-.account-actions {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 15px;
-  width: 100%;
-  margin-bottom: 30px;
-  position: relative;
-  z-index: 10;
+
+/* =========================================================
+   HOME BACKGROUND ANIMATION
+========================================================= */
+
+@keyframes homeBackgroundMove {
+
+    0% {
+        background-position: 50% 50%;
+        background-size: 105% 105%;
+    }
+
+    50% {
+        background-position: 51% 49%;
+        background-size: 108% 108%;
+    }
+
+    100% {
+        background-position: 49% 51%;
+        background-size: 105% 105%;
+    }
 }
 
-.account-actions button {
-  display: inline-block;
-  padding: 10px 20px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  background: #222;
-  color: #fff;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  visibility: visible;
-  opacity: 1;
+
+/* =========================================================
+   BACKGROUND OVERLAY
+========================================================= */
+
+.home-page-shell::before {
+    content: "";
+
+    position: absolute;
+
+    inset: 0;
+
+    z-index: 0;
+
+    pointer-events: none;
+
+    background:
+        radial-gradient(
+            circle at 50% 35%,
+            rgba(0, 170, 255, 0.08),
+            transparent 45%
+        ),
+        linear-gradient(
+            180deg,
+            rgba(0, 5, 12, 0.15),
+            rgba(0, 5, 12, 0.42)
+        );
 }
 
-.account-actions button:hover {
-  background: #444;
-  transform: translateY(-2px);
+
+/* =========================================================
+   MAIN CONTENT
+========================================================= */
+
+.home-page-shell .home-content {
+    position: relative;
+
+    z-index: 2;
+
+    width: 100%;
+
+    min-width: 0;
+
+    margin-left: 280px;
+
+    padding: 25px 40px 70px;
+
+    box-sizing: border-box;
+}
+
+
+/* =========================================================
+   ACCOUNT ACTIONS
+========================================================= */
+
+.home-page-shell .account-actions {
+    display: flex;
+
+    justify-content: flex-end;
+
+    align-items: center;
+
+    width: 100%;
+
+    margin-bottom: 22px;
+}
+
+
+.home-page-shell .account-actions button {
+    display: inline-flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    padding: 11px 23px;
+
+    border: 1px solid rgba(70, 190, 255, 0.35);
+
+    border-radius: 12px;
+
+    background:
+        rgba(3, 17, 31, 0.78);
+
+    color: #e8f7ff;
+
+    font-family: inherit;
+
+    font-size: 14px;
+
+    font-weight: 600;
+
+    cursor: pointer;
+
+    backdrop-filter: blur(12px);
+
+    -webkit-backdrop-filter: blur(12px);
+
+    transition:
+        transform 0.25s ease,
+        background 0.25s ease,
+        border-color 0.25s ease,
+        box-shadow 0.25s ease;
+}
+
+
+.home-page-shell .account-actions button:hover {
+    transform: translateY(-2px);
+
+    background:
+        rgba(5, 35, 55, 0.92);
+
+    border-color:
+        rgba(60, 190, 255, 0.7);
+
+    box-shadow:
+        0 8px 25px rgba(0, 0, 0, 0.3),
+        0 0 22px rgba(0, 170, 255, 0.15);
+}
+
+
+.home-page-shell .account-actions button:active {
+    transform: translateY(0);
+}
+
+
+/* =========================================================
+   AI HERO CARD
+========================================================= */
+
+.home-page-shell .ai-hero {
+    position: relative;
+
+    width: min(1100px, 100%);
+
+    margin: -10px auto 0;
+
+    padding: 32px 38px 25px;
+
+    box-sizing: border-box;
+
+    overflow: hidden;
+
+    border:
+        1px solid rgba(65, 190, 255, 0.18);
+
+    border-radius: 28px;
+
+    background:
+        linear-gradient(
+            145deg,
+            rgba(2, 16, 31, 0.91),
+            rgba(2, 10, 21, 0.94)
+        );
+
+    box-shadow:
+        0 25px 70px rgba(0, 0, 0, 0.48),
+        0 0 55px rgba(0, 150, 255, 0.08);
+
+    backdrop-filter: blur(14px);
+
+    -webkit-backdrop-filter: blur(14px);
+
+    animation:
+        heroAppear 0.8s ease both;
+}
+
+
+/* =========================================================
+   HERO CARD GLOW
+========================================================= */
+
+.home-page-shell .ai-hero::before {
+    content: "";
+
+    position: absolute;
+
+    width: 500px;
+
+    height: 500px;
+
+    top: -280px;
+
+    right: -180px;
+
+    border-radius: 50%;
+
+    background:
+        rgba(0, 160, 255, 0.08);
+
+    filter: blur(80px);
+
+    pointer-events: none;
+}
+
+
+.home-page-shell .ai-hero::after {
+    content: "";
+
+    position: absolute;
+
+    width: 350px;
+
+    height: 350px;
+
+    left: -200px;
+
+    bottom: -200px;
+
+    border-radius: 50%;
+
+    background:
+        rgba(80, 70, 255, 0.06);
+
+    filter: blur(70px);
+
+    pointer-events: none;
+}
+
+
+/* =========================================================
+   HERO HEADER
+========================================================= */
+
+.home-page-shell .ai-hero-header {
+    position: relative;
+
+    z-index: 2;
+
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: flex-start;
+
+    margin-bottom: 10px;
+}
+
+
+/* =========================================================
+   BRAND
+========================================================= */
+
+.home-page-shell .brand-area {
+    display: flex;
+
+    align-items: center;
+
+    gap: 12px;
+}
+
+
+.home-page-shell .brand-icon-svg {
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+}
+
+
+.home-page-shell .brand-icon-svg svg {
+    display: block;
+
+    filter:
+        drop-shadow(
+            0 0 12px rgba(56, 189, 248, 0.28)
+        );
+}
+
+
+.home-page-shell .brand-area h2 {
+    margin: 0;
+
+    color: #f4fbff;
+
+    font-size: 30px;
+
+    font-weight: 700;
+
+    letter-spacing: -0.6px;
+}
+
+
+.home-page-shell .brand-area h2 span {
+    color: #3da9ff;
+
+    text-shadow:
+        0 0 20px rgba(0, 170, 255, 0.4);
+}
+
+
+.home-page-shell .brand-area p {
+    margin: 4px 0 0;
+
+    color: #91a9bc;
+
+    font-size: 13px;
+}
+
+
+/* =========================================================
+   FUTURE TEXT
+========================================================= */
+
+.home-page-shell .future-text {
+    padding-top: 5px;
+
+    color: #39baff;
+
+    font-size: 17px;
+
+    font-weight: 800;
+
+    line-height: 1.05;
+
+    text-align: right;
+
+    letter-spacing: 0.5px;
+
+    text-shadow:
+        0 0 20px rgba(0, 174, 255, 0.4);
+
+    animation:
+        futureGlow 3s ease-in-out infinite alternate;
+}
+
+
+/* =========================================================
+   INTERVIEW SCENE
+========================================================= */
+
+.home-page-shell .interview-scene {
+    position: relative;
+
+    z-index: 2;
+
+    min-height: 350px;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    gap: 30px;
+
+    margin: 5px 0 10px;
+
+    overflow: visible;
+}
+
+
+/* =========================================================
+   CANDIDATE SVG
+========================================================= */
+
+.home-page-shell .candidate {
+    position: relative;
+
+    width: 220px;
+
+    height: 330px;
+
+    flex-shrink: 0;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    animation:
+        candidateFloat 4s ease-in-out infinite;
+}
+
+
+.home-page-shell .candidate-svg {
+    width: 100%;
+
+    height: 100%;
+
+    display: block;
+
+    filter:
+        drop-shadow(
+            0 15px 25px rgba(0, 0, 0, 0.3)
+        );
+}
+
+
+/* =========================================================
+   INTERVIEW PANEL
+========================================================= */
+
+.home-page-shell .interview-panel {
+    position: relative;
+
+    width: 375px;
+
+    min-height: 270px;
+
+    padding: 24px;
+
+    box-sizing: border-box;
+
+    border:
+        1px solid rgba(40, 175, 255, 0.45);
+
+    border-radius: 18px;
+
+    background:
+        linear-gradient(
+            145deg,
+            rgba(8, 38, 65, 0.9),
+            rgba(4, 22, 40, 0.94)
+        );
+
+    box-shadow:
+        0 15px 40px rgba(0, 0, 0, 0.35),
+        0 0 25px rgba(0, 150, 255, 0.12);
+
+    backdrop-filter: blur(12px);
+
+    -webkit-backdrop-filter: blur(12px);
+
+    animation:
+        panelFloat 4s ease-in-out infinite;
+}
+
+
+/* =========================================================
+   LIVE STATUS
+========================================================= */
+
+.home-page-shell .live-status {
+    display: flex;
+
+    align-items: center;
+
+    gap: 9px;
+
+    margin-bottom: 18px;
+
+    color: #55b5ff;
+
+    font-size: 14px;
+
+    font-weight: 600;
+}
+
+
+.home-page-shell .live-status span {
+    width: 8px;
+
+    height: 8px;
+
+    flex-shrink: 0;
+
+    border-radius: 50%;
+
+    background: #36e58a;
+
+    box-shadow:
+        0 0 10px #36e58a;
+
+    animation:
+        livePulse 1.5s infinite;
+}
+
+
+/* =========================================================
+   AI QUESTION LABEL
+========================================================= */
+
+.home-page-shell .ai-question-label {
+    display: flex;
+
+    align-items: center;
+
+    gap: 7px;
+
+    margin-bottom: 12px;
+
+    color: #45c5ff;
+
+    font-size: 14px;
+
+    font-weight: 600;
+}
+
+
+/* =========================================================
+   QUESTION BOX
+========================================================= */
+
+.home-page-shell .question-box {
+    padding: 17px;
+
+    border:
+        1px solid rgba(50, 175, 255, 0.35);
+
+    border-radius: 11px;
+
+    background:
+        rgba(9, 56, 89, 0.58);
+
+    color: #e9f8ff;
+
+    font-size: 15px;
+
+    line-height: 1.55;
+
+    box-shadow:
+        inset 0 0 25px rgba(0, 150, 255, 0.03);
+}
+
+
+/* =========================================================
+   WAVEFORM
+========================================================= */
+
+.home-page-shell .waveform {
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    height: 55px;
+
+    margin-top: 16px;
+}
+
+
+.home-page-shell .waveform svg {
+    display: block;
+
+    filter:
+        drop-shadow(
+            0 0 7px rgba(56, 189, 248, 0.5)
+        );
+}
+
+
+/* =========================================================
+   AI ROBOT SVG
+========================================================= */
+
+.home-page-shell .ai-robot {
+    position: relative;
+
+    width: 280px;
+
+    height: 330px;
+
+    flex-shrink: 0;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    animation:
+        robotFloat 4s ease-in-out infinite;
+}
+
+
+.home-page-shell .robot-svg {
+    width: 100%;
+
+    height: 100%;
+
+    display: block;
+
+    filter:
+        drop-shadow(
+            0 0 18px rgba(56, 189, 248, 0.18)
+        );
+}
+
+
+/* =========================================================
+   HERO TITLE
+========================================================= */
+
+.home-page-shell .hero-title {
+    position: relative;
+
+    z-index: 3;
+
+    text-align: center;
+
+    margin-top: 5px;
+}
+
+
+.home-page-shell .hero-title h1 {
+    margin: 0;
+
+    color: #f8fcff;
+
+    font-size:
+        clamp(34px, 4vw, 52px);
+
+    line-height: 1.1;
+
+    font-weight: 800;
+
+    letter-spacing: -1.5px;
+
+    text-shadow:
+        0 5px 30px rgba(0, 0, 0, 0.5);
+}
+
+
+.home-page-shell .hero-title h1 span {
+    color: #625cff;
+
+    text-shadow:
+        0 0 25px rgba(98, 92, 255, 0.4);
+}
+
+
+.home-page-shell .hero-title p {
+    margin: 15px 0 0;
+
+    color: #a9bfd1;
+
+    font-size: 15px;
+
+    line-height: 1.6;
+}
+
+
+.home-page-shell .hero-title b {
+    color: #43bfff;
+
+    margin: 0 5px;
+}
+
+
+/* =========================================================
+   FEATURES
+========================================================= */
+
+.home-page-shell .hero-features {
+    position: relative;
+
+    z-index: 3;
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(5, minmax(0, 1fr));
+
+    gap: 14px;
+
+    margin-top: 30px;
+}
+
+
+.home-page-shell .hero-feature {
+    display: flex;
+
+    align-items: flex-start;
+
+    gap: 10px;
+
+    min-width: 0;
+
+    padding: 13px;
+
+    border-radius: 13px;
+
+    background:
+        rgba(3, 22, 38, 0.55);
+
+    border:
+        1px solid rgba(100, 200, 255, 0.09);
+
+    transition:
+        transform 0.25s ease,
+        border-color 0.25s ease,
+        background 0.25s ease,
+        box-shadow 0.25s ease;
+}
+
+
+.home-page-shell .hero-feature:hover {
+    transform: translateY(-5px);
+
+    background:
+        rgba(5, 35, 55, 0.75);
+
+    border-color:
+        rgba(70, 190, 255, 0.3);
+
+    box-shadow:
+        0 10px 25px rgba(0, 0, 0, 0.2);
+}
+
+
+/* =========================================================
+   FEATURE ICON
+========================================================= */
+
+.home-page-shell .feature-icon {
+    width: 38px;
+
+    height: 38px;
+
+    flex-shrink: 0;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    border-radius: 10px;
+
+    background:
+        rgba(255, 255, 255, 0.06);
+
+    transition:
+        transform 0.25s ease;
+}
+
+
+.home-page-shell .feature-icon svg {
+    display: block;
+
+    transition:
+        transform 0.25s ease;
+}
+
+
+.home-page-shell .hero-feature:hover .feature-icon {
+    transform: translateY(-2px);
+}
+
+
+.home-page-shell .hero-feature:hover .feature-icon svg {
+    transform: scale(1.1);
+}
+
+
+.home-page-shell .feature-icon.blue {
+    color: #60a5fa;
+
+    background:
+        rgba(50, 100, 255, 0.15);
+}
+
+
+.home-page-shell .feature-icon.cyan {
+    color: #22d3ee;
+
+    background:
+        rgba(0, 220, 255, 0.12);
+}
+
+
+.home-page-shell .feature-icon.purple {
+    color: #c084fc;
+
+    background:
+        rgba(170, 70, 255, 0.14);
+}
+
+
+.home-page-shell .feature-icon.orange {
+    color: #fb923c;
+
+    background:
+        rgba(255, 150, 40, 0.14);
+}
+
+
+.home-page-shell .feature-icon.green {
+    color: #4ade80;
+
+    background:
+        rgba(50, 220, 120, 0.14);
+}
+
+
+/* =========================================================
+   FEATURE TEXT
+========================================================= */
+
+.home-page-shell .hero-feature h4 {
+    margin: 1px 0 4px;
+
+    color: #eaf8ff;
+
+    font-size: 12px;
+
+    font-weight: 700;
+}
+
+
+.home-page-shell .hero-feature p {
+    margin: 0;
+
+    color: #8098aa;
+
+    font-size: 10px;
+
+    line-height: 1.45;
+}
+
+
+/* =========================================================
+   BOTTOM MESSAGE
+========================================================= */
+
+.home-page-shell .hero-bottom {
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    gap: 15px;
+
+    margin-top: 24px;
+}
+
+
+.home-page-shell .hero-bottom span {
+    width: 75px;
+
+    height: 1px;
+
+    background:
+        linear-gradient(
+            90deg,
+            transparent,
+            rgba(90, 200, 255, 0.45)
+        );
+}
+
+
+.home-page-shell .hero-bottom p {
+    margin: 0;
+
+    color: #dcecff;
+
+    font-size: 14px;
+
+    white-space: nowrap;
+}
+
+
+.home-page-shell .hero-bottom strong {
+    color: #6862ff;
+}
+
+
+/* =========================================================
+   RECENT INTERVIEWS
+========================================================= */
+
+.home-page-shell .recent {
+    position: relative;
+
+    z-index: 2;
+
+    width: min(1100px, 100%);
+
+    margin: 35px auto 0;
+}
+
+
+.home-page-shell .recent h2 {
+    margin: 0 0 18px;
+
+    color: #eef9ff;
+
+    font-size: 24px;
+
+    font-weight: 700;
+}
+
+
+.home-page-shell .recent ul {
+    display: grid;
+
+    grid-template-columns:
+        repeat(3, minmax(0, 1fr));
+
+    gap: 15px;
+
+    padding: 0;
+
+    margin: 0;
+
+    list-style: none;
+}
+
+
+.home-page-shell .recent li {
+    padding: 18px;
+
+    border:
+        1px solid rgba(90, 190, 255, 0.13);
+
+    border-radius: 14px;
+
+    background:
+        rgba(3, 19, 33, 0.72);
+
+    color: #cce8f7;
+
+    backdrop-filter: blur(10px);
+
+    -webkit-backdrop-filter: blur(10px);
+
+    box-shadow:
+        0 10px 25px rgba(0, 0, 0, 0.2);
+
+    transition:
+        transform 0.25s ease,
+        border-color 0.25s ease,
+        background 0.25s ease,
+        box-shadow 0.25s ease;
+}
+
+
+.home-page-shell .recent li:hover {
+    transform: translateY(-4px);
+
+    border-color:
+        rgba(70, 190, 255, 0.3);
+
+    background:
+        rgba(5, 31, 51, 0.82);
+
+    box-shadow:
+        0 15px 30px rgba(0, 0, 0, 0.28);
+}
+
+
+/* =========================================================
+   ANIMATIONS
+========================================================= */
+
+@keyframes heroAppear {
+
+    from {
+        opacity: 0;
+
+        transform:
+            translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+
+        transform:
+            translateY(0);
+    }
+}
+
+
+@keyframes candidateFloat {
+
+    0%,
+    100% {
+        transform:
+            translateY(0);
+    }
+
+    50% {
+        transform:
+            translateY(-8px);
+    }
+}
+
+
+@keyframes robotFloat {
+
+    0%,
+    100% {
+        transform:
+            translateY(0);
+    }
+
+    50% {
+        transform:
+            translateY(-10px);
+    }
+}
+
+
+@keyframes panelFloat {
+
+    0%,
+    100% {
+        transform:
+            translateY(0);
+    }
+
+    50% {
+        transform:
+            translateY(-5px);
+    }
+}
+
+
+@keyframes livePulse {
+
+    0% {
+        transform: scale(1);
+
+        opacity: 1;
+    }
+
+    50% {
+        transform: scale(1.5);
+
+        opacity: 0.5;
+    }
+
+    100% {
+        transform: scale(1);
+
+        opacity: 1;
+    }
+}
+
+
+@keyframes futureGlow {
+
+    from {
+        opacity: 0.75;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+
+/* =========================================================
+   TABLET
+========================================================= */
+
+@media (max-width: 1200px) {
+
+    .home-page-shell .home-content {
+        margin-left: 250px;
+
+        padding:
+            25px 25px 60px;
+    }
+
+
+    .home-page-shell .ai-hero {
+        padding:
+            28px 25px 22px;
+    }
+
+
+    .home-page-shell .interview-scene {
+        gap: 15px;
+    }
+
+
+    .home-page-shell .candidate {
+        width: 190px;
+
+        height: 290px;
+    }
+
+
+    .home-page-shell .ai-robot {
+        width: 230px;
+
+        height: 290px;
+    }
+
+
+    .home-page-shell .interview-panel {
+        width: 330px;
+    }
+
+
+    .home-page-shell .hero-features {
+        grid-template-columns:
+            repeat(3, minmax(0, 1fr));
+    }
+}
+
+
+/* =========================================================
+   MOBILE / TABLET
+========================================================= */
+
+@media (max-width: 768px) {
+
+    .home-page-shell {
+        background-attachment: scroll;
+    }
+
+
+    .home-page-shell .home-content {
+        margin-left: 0;
+
+        padding:
+            20px 15px 50px;
+    }
+
+
+    .home-page-shell .account-actions {
+        justify-content: flex-end;
+
+        margin-bottom: 18px;
+    }
+
+
+    .home-page-shell .ai-hero {
+        width: 100%;
+
+        padding:
+            22px 18px;
+
+        border-radius: 20px;
+    }
+
+
+    .home-page-shell .ai-hero-header {
+        align-items: flex-start;
+    }
+
+
+    .home-page-shell .brand-area h2 {
+        font-size: 24px;
+    }
+
+
+    .home-page-shell .brand-area p {
+        font-size: 11px;
+    }
+
+
+    .home-page-shell .future-text {
+        font-size: 12px;
+    }
+
+
+    .home-page-shell .interview-scene {
+        min-height: auto;
+
+        flex-direction: column;
+
+        gap: 8px;
+
+        padding:
+            10px 0 20px;
+    }
+
+
+    .home-page-shell .candidate {
+        display: none;
+    }
+
+
+    .home-page-shell .ai-robot {
+        width: 220px;
+
+        height: 250px;
+
+        margin-bottom: -15px;
+    }
+
+
+    .home-page-shell .interview-panel {
+        width: min(100%, 350px);
+    }
+
+
+    .home-page-shell .hero-title h1 {
+        font-size: 32px;
+    }
+
+
+    .home-page-shell .hero-title p {
+        font-size: 13px;
+    }
+
+
+    .home-page-shell .hero-features {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+
+
+    .home-page-shell .recent ul {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* =========================================================
+   SMALL MOBILE
+========================================================= */
+
+@media (max-width: 480px) {
+
+    .home-page-shell .home-content {
+        padding:
+            15px 10px 40px;
+    }
+
+
+    .home-page-shell .account-actions button {
+        padding:
+            9px 16px;
+
+        font-size: 13px;
+    }
+
+
+    .home-page-shell .brand-area h2 {
+        font-size: 21px;
+    }
+
+
+    .home-page-shell .brand-area p {
+        font-size: 10px;
+    }
+
+
+    .home-page-shell .future-text {
+        font-size: 9px;
+    }
+
+
+    .home-page-shell .ai-hero {
+        padding:
+            18px 13px;
+    }
+
+
+    .home-page-shell .interview-panel {
+        padding: 18px;
+    }
+
+
+    .home-page-shell .hero-title h1 {
+        font-size: 27px;
+
+        letter-spacing:
+            -0.8px;
+    }
+
+
+    .home-page-shell .hero-title p {
+        font-size: 11px;
+    }
+
+
+    .home-page-shell .hero-features {
+        grid-template-columns: 1fr;
+
+        gap: 10px;
+    }
+
+
+    .home-page-shell .hero-feature {
+        padding: 11px;
+    }
+
+
+    .home-page-shell .hero-bottom {
+        gap: 8px;
+    }
+
+
+    .home-page-shell .hero-bottom span {
+        width: 35px;
+    }
+
+
+    .home-page-shell .hero-bottom p {
+        font-size: 11px;
+
+        text-align: center;
+
+        white-space: normal;
+    }
+
+
+    .home-page-shell .recent {
+        margin-top: 30px;
+    }
+
+
+    .home-page-shell .recent h2 {
+        font-size: 21px;
+    }
+
+
+    .home-page-shell .recent li {
+        padding: 15px;
+    }
+}
+
+
+/* =========================================================
+   ACCESSIBILITY
+========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .home-page-shell,
+    .home-page-shell .ai-hero,
+    .home-page-shell .candidate,
+    .home-page-shell .ai-robot,
+    .home-page-shell .interview-panel,
+    .home-page-shell .live-status span {
+        animation: none;
+    }
+}
+
+/* ================================
+   MOVE AI HERO
+================================ */
+
+.home-page-shell .ai-hero {
+    position: relative !important;
+
+    left: -100px !important;
+    top: -45px !important;
+    
+}
+
+.recent {
+    position: relative !important;
+
+    left: -100px !important;
+    top: -45px !important;
+}
+
+/* =========================================
+   MAKE AI HERO COMPLETELY TRANSPARENT
+========================================= */
+
+.ai-hero {
+    background: transparent !important;
+    background-color: transparent !important;
+
+    border: none !important;
+    box-shadow: none !important;
+
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+
+/* Remove any background layers */
+.ai-hero::before,
+.ai-hero::after {
+    background: transparent !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+}
+
+
+/* Header */
+.ai-hero-header {
+    background: transparent !important;
+}
+
+
+/* Interview scene */
+.interview-panel{
+    background: transparent !important;
+    background-color: transparent !important;
+
+    border: none !important;
+    box-shadow: none !important;
+
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+
+/* Candidate area */
+.candidate svg{
+    background: transparent !important;
+}
+
+
+/* Robot area */
+.ai-robot {
+    background: transparent !important;
+}
+
+
+/* Title */
+.hero-title {
+    background: transparent !important;
+}
+
+
+/* Features container */
+.hero-features {
+    background: transparent !important;
+}
+
+
+/* Bottom section */
+.hero-bottom {
+    background: transparent !important;
+}
+/* Bottom section */
+.question-box {
+    background: transparent !important;
 }

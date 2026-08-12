@@ -99,14 +99,17 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
       
 
       <div
-        className={`menu-item ${
-          location.pathname === "/conversation-history" ? "active" : ""
-        }`}
-        onClick={() => navigate("/conversation-history")}
-      >
-        <FileText size={20} />
-        <span>Conversation History</span>
-      </div>
+  className={`menu-item ${
+    location.pathname === "/conversation-history" ? "active" : ""
+  }`}
+  onClick={() => {
+    onClose();
+    navigate("/conversation-history");
+  }}
+>
+  <FileText size={20} />
+  <span>Conversation History</span>
+</div>
 
 
       <div className="menu-title general">

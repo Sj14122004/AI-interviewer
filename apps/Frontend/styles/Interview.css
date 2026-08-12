@@ -1,185 +1,939 @@
+/* =========================================================
+   INTERVIEW PAGE
+========================================================= */
 
-/* Background Overlay */
+.interview-page {
+  width: min(900px, calc(100% - 40px));
+  margin: 32px auto 50px;
+  padding: 0;
 
+  position: relative;
+  box-sizing: border-box;
 
-/* Modal Box */
-.leave-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(15, 23, 42, 0.75);
-    backdrop-filter: blur(8px);
-
-    display: flex;
-    justify-content: center;
-    align-items: center;
-
-    z-index: 9999;
+  color: #1e293b;
+  top: -25px;
 }
 
-.leave-modal {
-    width: 480px;
-    background: #fff;
-    border-radius: 24px;
-    padding: 40px;
+
+/* =========================================================
+   INTERVIEW HEADER
+========================================================= */
+
+.interview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 20px;
+
+  width: 100%;
+  padding: 18px 24px;
+
+  background: #111827;
+  color: white;
+
+  border-radius: 16px;
+
+  margin-bottom: 22px;
+
+  box-sizing: border-box;
+
+  box-shadow:
+    0 8px 25px rgba(15, 23, 42, 0.12);
+}
+
+.header-left h1 {
+  margin: 0;
+
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+
+.header-left p {
+  margin: 5px 0 0;
+
+  color: #9ca3af;
+
+  font-size: 14px;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+
+/* =========================================================
+   TIMER
+========================================================= */
+
+.timer-box {
+  padding: 10px 15px;
+
+  background: #1f2937;
+
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+
+  color: #e5e7eb;
+
+  font-size: 15px;
+  font-weight: 600;
+
+  white-space: nowrap;
+}
+
+
+/* =========================================================
+   END INTERVIEW BUTTON
+========================================================= */
+
+.end-interview-btn {
+    position: absolute;
+
+    top: 650px;
+    right: -00px;
+
+    padding: 12px 22px;
+
+    border: none;
+    border-radius: 10px;
+
+    background: #ef2b2edd;
+
+    color: white;
+
+    font-size: 14px;
+    font-weight: 600;
+
+    cursor: pointer;
 
     box-shadow:
-        0 25px 60px rgba(0,0,0,.25),
-        0 0 0 1px rgba(255,255,255,.4);
+        0 6px 18px rgba(239, 43, 45, 0.20);
 
-    animation: popup .25s ease;
+    transition:
+        transform 0.2s ease,
+        background 0.2s ease,
+        box-shadow 0.2s ease;
 }
 
-.leave-icon{
-    width:80px;
-    height:80px;
+.end-interview-btn:hover {
+    background: #dc2626;
 
-    margin:auto;
+    transform: translateY(-2px);
 
-    border-radius:50%;
-
-    background:#fff4d6;
-
-    display:flex;
-    justify-content:center;
-    align-items:center;
-
-    font-size:42px;
+    box-shadow:
+        0 9px 24px rgba(239, 43, 45, 0.28);
 }
 
-.leave-modal h2{
-    margin-top:24px;
-    margin-bottom:14px;
-
-    text-align:center;
-
-    font-size:34px;
-    font-weight:700;
-
-    color:#111827;
-}
-
-.leave-modal p{
-    text-align:center;
-
-    color:#6b7280;
-
-    font-size:17px;
-
-    line-height:1.7;
+.end-interview-btn:active {
+    transform: translateY(0);
 }
 
 
+/* =========================================================
+   AI AVATAR CARD
+========================================================= */
 
-.leave-buttons{
-    display:flex;
+.ai-avatar-card {
+  background: #111827;
 
-    gap:16px;
+  border-radius: 18px;
 
-    margin-top:30px;
+  padding: 42px 30px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  color: white;
+
+  margin-bottom: 25px;
+
+  box-shadow:
+    0 10px 30px rgba(15, 23, 42, 0.12);
 }
 
-.leave-buttons button{
+.ai-avatar {
+  width: 150px;
+  height: 150px;
 
-    flex:1;
+  border-radius: 50%;
 
-    padding:15px;
+  background:
+    radial-gradient(
+      circle at 35% 30%,
+      #60a5fa 0%,
+      #3b82f6 38%,
+      #1d4ed8 100%
+    );
 
-    border-radius:14px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
 
-    border:none;
+  margin-bottom: 22px;
 
-    font-size:17px;
+  box-shadow:
+    0 0 20px rgba(59, 130, 246, 0.35),
+    0 12px 30px rgba(30, 64, 175, 0.25);
 
-    font-weight:600;
-
-    cursor:pointer;
-
-    transition:.25s;
+  animation: pulse 2.8s ease-in-out infinite;
 }
 
-.stay-btn{
+.ai-core {
+  width: 66px;
+  height: 66px;
 
-    background:#eef2ff;
+  border-radius: 50%;
 
-    color:#4338ca;
+  background: rgba(255, 255, 255, 0.95);
+
+  box-shadow:
+    0 0 0 8px rgba(255, 255, 255, 0.12),
+    0 0 25px rgba(255, 255, 255, 0.35);
 }
 
-.stay-btn:hover{
+.ai-avatar-card h2 {
+  margin: 8px 0;
 
-    background:#dbeafe;
+  font-size: 21px;
+  font-weight: 650;
 }
 
-.leave-btn{
+.ai-avatar-card p {
+  margin: 0;
 
-    background:#ef4444;
+  color: #9ca3af;
 
-    color:white;
+  font-size: 13px;
+  text-align: center;
 }
 
-.leave-btn:hover{
 
-    background:#dc2626;
-    transform:translateY(-2px);
+/* =========================================================
+   AI AVATAR ANIMATION
+========================================================= */
+
+@keyframes pulse {
+  0% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.045);
+  }
+
+  100% {
+    transform: scale(1);
+  }
 }
 
-@keyframes popup{
 
-    from{
+/* =========================================================
+   STATUS CARD
+========================================================= */
 
-        opacity:0;
-        transform:scale(.9);
-    }
+.status-card {
+  background: #111827;
 
-    to{
+  border-radius: 18px;
 
-        opacity:1;
-        transform:scale(1);
-    }
+  padding: 24px;
 
-}
-.leave-note{
-    margin-top:20px;
-    padding:14px;
+  color: white;
 
-    background:#f8fafc;
-    border:1px solid #e5e7eb;
+  margin-top: 25px;
 
-    border-radius:12px;
+  text-align: center;
 
-    color:#475569;
-    font-size:15px;
-}
-.end-interview-btn{
-    margin-top:25px;
-
-    padding:14px 30px;
-
-    background:#dc2626;
-
-    color:white;
-
-    border:none;
-
-    border-radius:12px;
-
-    font-size:16px;
-
-    font-weight:600;
-
-    cursor:pointer;
-
-    transition:0.3s ease;
+  box-shadow:
+    0 8px 25px rgba(15, 23, 42, 0.10);
 }
 
-.end-interview-btn:hover{
-    background:#b91c1c;
-    transform:translateY(-2px);
+.status-card h3 {
+  margin: 0 0 18px;
+
+  font-size: 17px;
+  font-weight: 600;
 }
 
-.interview-page{
-    max-width:900px;
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 
-    margin:40px auto;
+  min-width: 145px;
 
-    padding:20px;
+  padding: 9px 18px;
+
+  background: #1f2937;
+
+  border: 1px solid rgba(96, 165, 250, 0.18);
+
+  border-radius: 30px;
+
+  color: #bfdbfe;
+
+  font-size: 13px;
+  font-weight: 600;
+
+  margin-bottom: 14px;
+}
+
+.status-card p {
+  margin: 0;
+
+  color: #9ca3af;
+
+  font-size: 13px;
+}
+
+
+/* =========================================================
+   RECORDING AREA
+========================================================= */
+
+.record-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  margin-top: 28px;
+}
+
+
+/* =========================================================
+   RECORD BUTTON
+========================================================= */
+
+.record-btn {
+  width: 82px;
+  height: 82px;
+
+  border: 1px solid #e2e8f0;
+  border-radius: 50%;
+
+  background: #ffffff;
+  color: #2563eb;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  font-size: 30px;
+
+  cursor: pointer;
+
+  box-shadow:
+    0 8px 22px rgba(15, 23, 42, 0.10);
+
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    background 0.2s ease;
+}
+
+.record-btn:hover {
+  transform: translateY(-3px);
+
+  box-shadow:
+    0 12px 28px rgba(15, 23, 42, 0.16);
+}
+
+.record-btn:active {
+  transform: scale(0.96);
+}
+
+.record-btn.recording {
+  background: #ef4444;
+
+  border-color: #ef4444;
+
+  color: white;
+
+  box-shadow:
+    0 8px 22px rgba(239, 68, 68, 0.28);
+
+  animation: recordingPulse 1.5s ease-in-out infinite;
+}
+
+.record-btn:disabled,
+.record-btn.disabled {
+  opacity: 0.45;
+
+  cursor: not-allowed;
+
+  pointer-events: none;
+
+  box-shadow: none;
+}
+
+.record-status {
+  margin: 12px 0 0;
+
+  color: #64748b;
+
+  font-size: 13px;
+}
+
+@keyframes recordingPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.25);
+  }
+
+  70% {
+    box-shadow: 0 0 0 10px rgba(239, 68, 68, 0);
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+  }
+}
+
+
+/* =========================================================
+   GENERIC RECORD BUTTON DISABLED
+========================================================= */
+
+.record-button:disabled {
+  opacity: 0.5;
+
+  cursor: not-allowed;
+
+  pointer-events: none;
+}
+
+
+/* =========================================================
+   LEAVE INTERVIEW OVERLAY
+   IMPORTANT:
+   This is fixed to the viewport.
+========================================================= */
+
+.leave-warning-overlay {
+  position: fixed;
+
+  inset: 0;
+
+  width: 100vw;
+  height: 100vh;
+
+  display: flex;
+
+  justify-content: center;
+
+  /*
+     IMPORTANT:
+     Places the warning box at the bottom of
+     the screen instead of the top.
+  */
+  align-items: center;
+
+  padding: 30px 20px;
+
+  box-sizing: border-box;
+
+  background: rgba(15, 23, 42, 0.48);
+
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+
+  z-index: 99999;
+}
+
+
+/* =========================================================
+   LEAVE INTERVIEW MODAL
+========================================================= */
+
+.leave-warning-modal {
+  position: relative;
+
+  width: min(480px, 100%);
+
+  padding: 30px;
+
+  box-sizing: border-box;
+
+  background: #ffffff;
+
+  border: 1px solid rgba(226, 232, 240, 0.9);
+
+  border-radius: 20px;
+
+  text-align: center;
+
+  box-shadow:
+    0 25px 60px rgba(15, 23, 42, 0.25),
+    0 8px 25px rgba(15, 23, 42, 0.10);
+
+  animation: leaveModalUp 0.25s ease-out;
+}
+
+
+/* =========================================================
+   WARNING ICON
+========================================================= */
+
+.leave-icon {
+  width: 62px;
+  height: 62px;
+
+  margin: 0 auto 18px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 50%;
+
+  background: #fff4d6;
+
+  font-size: 30px;
+}
+
+
+/* =========================================================
+   WARNING HEADING
+========================================================= */
+
+.leave-warning-modal h2 {
+  margin: 0 0 10px;
+
+  color: #111827;
+
+  font-size: 25px;
+  font-weight: 700;
+}
+
+
+/* =========================================================
+   WARNING TEXT
+========================================================= */
+
+.leave-warning-modal p {
+  margin: 0;
+
+  color: #64748b;
+
+  font-size: 14px;
+
+  line-height: 1.7;
+}
+
+
+/* =========================================================
+   WARNING BUTTONS
+========================================================= */
+
+.leave-buttons {
+  display: flex;
+
+  gap: 12px;
+
+  width: 100%;
+
+  margin-top: 25px;
+}
+
+.leave-buttons button {
+  flex: 1;
+
+  min-width: 0;
+
+  padding: 12px 16px;
+
+  border: none;
+
+  border-radius: 10px;
+
+  font-size: 14px;
+
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+
+/* Continue Interview */
+
+.stay-btn {
+  background: #eef2ff;
+
+  color: #4338ca;
+}
+
+.stay-btn:hover {
+  background: #e0e7ff;
+
+  transform: translateY(-2px);
+}
+
+
+/* End Interview */
+
+.leave-btn {
+  background: #ef4444;
+
+  color: white;
+}
+
+.leave-btn:hover {
+  background: #dc2626;
+
+  transform: translateY(-2px);
+
+  box-shadow:
+    0 6px 15px rgba(239, 68, 68, 0.22);
+}
+
+
+/* =========================================================
+   MODAL ANIMATION
+========================================================= */
+
+@keyframes leaveModalUp {
+  from {
+    opacity: 0;
+
+    transform: translateY(35px);
+  }
+
+  to {
+    opacity: 1;
+
+    transform: translateY(0);
+  }
+}
+
+
+/* =========================================================
+   OPTIONAL LEAVE NOTE
+========================================================= */
+
+.leave-note {
+  margin-top: 18px;
+
+  padding: 12px 14px;
+
+  background: #f8fafc;
+
+  border: 1px solid #e5e7eb;
+
+  border-radius: 10px;
+
+  color: #475569;
+
+  font-size: 13px;
+
+  line-height: 1.5;
+}
+
+
+/* =========================================================
+   INTERVIEW LOADING SCREEN
+========================================================= */
+
+.interview-loading {
+  position: fixed;
+
+  inset: 0;
+
+  width: 100vw;
+  height: 100vh;
+
+  box-sizing: border-box;
+
+  display: flex;
+  flex-direction: column;
+
+  justify-content: center;
+  align-items: center;
+
+  padding: 20px;
+
+  text-align: center;
+
+  background: rgba(238, 242, 247, 0.94);
+
+  z-index: 10000;
+
+  animation: loaderFadeIn 0.3s ease;
+}
+
+.interview-loading h2 {
+  margin: 22px 0 7px;
+
+  color: #1e293b;
+
+  font-size: 25px;
+
+  font-weight: 600;
+
+  animation:
+    textFade 1.5s ease-in-out infinite alternate;
+}
+
+.interview-loading p {
+  margin: 0;
+
+  color: #64748b;
+
+  font-size: 14px;
+}
+
+
+/* =========================================================
+   LOADING SPINNER
+========================================================= */
+
+.loading-spinner {
+  width: 52px;
+  height: 52px;
+
+  border: 4px solid rgba(37, 99, 235, 0.14);
+
+  border-top-color: #2563eb;
+
+  border-radius: 50%;
+
+  animation: spin 0.9s linear infinite;
+}
+
+
+/* =========================================================
+   LOADING ANIMATIONS
+========================================================= */
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes loaderFadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes textFade {
+  from {
+    opacity: 0.65;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+
+/* =========================================================
+   TABLET
+========================================================= */
+
+@media (max-width: 768px) {
+
+  .interview-page {
+    width: min(680px, calc(100% - 30px));
+
+    margin: 24px auto 40px;
+  }
+
+  .interview-header {
+    padding: 16px 18px;
+  }
+
+  .header-left h1 {
+    font-size: 23px;
+  }
+
+  .timer-box {
+    padding: 9px 12px;
+
+    font-size: 13px;
+  }
+
+  .ai-avatar-card {
+    padding: 35px 25px;
+  }
+
+  .ai-avatar {
+    width: 135px;
+    height: 135px;
+  }
+
+  .ai-core {
+    width: 60px;
+    height: 60px;
+  }
+
+  .status-card {
+    padding: 22px;
+  }
+}
+
+
+/* =========================================================
+   MOBILE
+========================================================= */
+
+@media (max-width: 520px) {
+
+  .interview-page {
+    width: calc(100% - 24px);
+
+    margin: 15px auto 30px;
+  }
+
+  .interview-header {
+    flex-direction: column;
+
+    align-items: stretch;
+
+    padding: 17px;
+
+    gap: 14px;
+  }
+
+  .header-left {
+    text-align: center;
+  }
+
+  .header-left h1 {
+    font-size: 22px;
+  }
+
+  .header-right {
+    justify-content: center;
+
+    width: 100%;
+  }
+
+  .timer-box {
+    flex: 1;
+
+    text-align: center;
+  }
+
+  .ai-avatar-card {
+    padding: 32px 18px;
+  }
+
+  .ai-avatar {
+    width: 125px;
+    height: 125px;
+  }
+
+  .ai-core {
+    width: 55px;
+    height: 55px;
+  }
+
+  .ai-avatar-card h2 {
+    font-size: 19px;
+  }
+
+  .status-card {
+    padding: 20px 15px;
+  }
+
+  .record-btn {
+    width: 76px;
+    height: 76px;
+
+    font-size: 27px;
+  }
+
+
+
+
+  /* Bottom warning on mobile */
+
+  .leave-warning-overlay {
+    padding: 14px;
+  }
+
+  .leave-warning-modal {
+    width: 100%;
+
+    padding: 25px 20px;
+
+    border-radius: 17px;
+  }
+
+  .leave-icon {
+    width: 55px;
+    height: 55px;
+
+    font-size: 27px;
+  }
+
+  .leave-warning-modal h2 {
+    font-size: 22px;
+  }
+
+  .leave-buttons {
+    flex-direction: column;
+
+    gap: 10px;
+  }
+
+  .leave-buttons button {
+    width: 100%;
+  }
+}
+
+
+/* =========================================================
+   VERY SMALL PHONES
+========================================================= */
+
+@media (max-width: 360px) {
+
+  .interview-page {
+    width: calc(100% - 18px);
+  }
+
+  .interview-header {
+    padding: 14px;
+  }
+
+  .header-left h1 {
+    font-size: 20px;
+  }
+
+  .timer-box {
+    font-size: 12px;
+  }
+
+  .ai-avatar {
+    width: 110px;
+    height: 110px;
+  }
+
+  .ai-core {
+    width: 48px;
+    height: 48px;
+  }
+
+  .leave-warning-modal {
+    padding: 22px 16px;
+  }
 }

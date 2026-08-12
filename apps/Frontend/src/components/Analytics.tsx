@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-
+import "../../styles/Analytics.css";
 type AnalyticsData = {
   id: string;
   interviewId: string;
@@ -27,19 +27,21 @@ export default function Analytics() {
       try {
         const token = localStorage.getItem("token");
 
-const response = await fetch(
-  "http://localhost:3001/api/v1/interviews/analytics",
-  {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  }
-);
+        const response = await fetch(
+          "http://localhost:3001/api/v1/interviews/analytics",
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
 
         const data = await response.json();
 
         if (!response.ok) {
-          throw new Error(data.message || "Failed to fetch analytics");
+          throw new Error(
+            data.message || "Failed to fetch analytics"
+          );
         }
 
         setAnalytics(data.analytics || []);
@@ -56,16 +58,7 @@ const response = await fetch(
 
   if (loading) {
     return (
-      <div
-        style={{
-          minHeight: "100vh",
-          background: "#0f172a",
-          color: "white",
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-        }}
-      >
+      <div className="analytics-loading">
         <h2>Loading Analytics...</h2>
       </div>
     );
@@ -73,128 +66,114 @@ const response = await fetch(
 
   if (error) {
     return (
-      <div
-        style={{
-          minHeight: "100vh",
-          background: "#0f172a",
-          color: "white",
-          padding: "40px",
-        }}
-      >
-        <h1>Analytics</h1>
-        <p>{error}</p>
+      <div className="analytics-error">
+        <div className="analytics-container">
+          <h1>Analytics</h1>
+          <p>{error}</p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        background: "#0f172a",
-        color: "white",
-        padding: "40px",
-      }}
-    >
-      <h1 style={{ fontSize: "32px", marginBottom: "10px" }}>
-        Interview Analytics
-      </h1>
+    <div className="analytics-page">
+      <div className="analytics-container">
 
-      <p style={{ color: "#94a3b8", marginBottom: "30px" }}>
-        Review your previous interview performances.
-      </p>
+        <div className="analytics-header">
+          <h1>Interview Analytics</h1>
 
-      {analytics.length === 0 ? (
-        <div
-          style={{
-            background: "#1e293b",
-            padding: "30px",
-            borderRadius: "12px",
-          }}
-        >
-          <h2>No interview analytics yet.</h2>
-          <p style={{ color: "#94a3b8" }}>
-            Complete an interview to see your analytics here.
+          <p>
+            Review your previous interview performances.
           </p>
         </div>
-      ) : (
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))",
-            gap: "20px",
-          }}
-        >
-          {analytics.map((item) => (
-            <div
-              key={item.id}
-              style={{
-                background: "#1e293b",
-                borderRadius: "16px",
-                padding: "24px",
-                border: "1px solid #334155",
-              }}
-            >
-              <h2 style={{ marginBottom: "8px" }}>
-                Interview
-              </h2>
 
-              <p
-                style={{
-                  color: "#94a3b8",
-                  fontSize: "14px",
-                  marginBottom: "20px",
-                }}
-              >
-                {new Date(item.createdAt).toLocaleString()}
-              </p>
+        {analytics.length === 0 ? (
+          <div className="analytics-empty">
+            <h2>No interview analytics yet.</h2>
 
+            <p>
+              Complete an interview to see your analytics here.
+            </p>
+          </div>
+        ) : (
+          <div className="analytics-grid">
+
+            {analytics.map((item) => (
               <div
-                style={{
-                  fontSize: "42px",
-                  fontWeight: "bold",
-                  marginBottom: "20px",
-                }}
+                className="analytics-card"
+                key={item.id}
               >
-                {item.overallScore}
-                <span
-                  style={{
-                    fontSize: "18px",
-                    color: "#94a3b8",
-                  }}
+
+                <div className="analytics-card-header">
+                  <h2>Interview</h2>
+
+                  <p>
+                    {new Date(
+                      item.createdAt
+                    ).toLocaleString()}
+                  </p>
+                </div>
+
+                <div className="overall-score">
+                  <span className="score-number">
+                    {item.overallScore}
+                  </span>
+
+                  <span className="score-total">
+                    /100
+                  </span>
+                </div>
+
+                <div className="analytics-skills">
+
+                  <div className="analytics-skill">
+                    <span>Technical</span>
+                    <strong>
+                      {item.technicalScore}/100
+                    </strong>
+                  </div>
+
+                  <div className="analytics-skill">
+                    <span>Communication</span>
+                    <strong>
+                      {item.communicationScore}/100
+                    </strong>
+                  </div>
+
+                  <div className="analytics-skill">
+                    <span>Confidence</span>
+                    <strong>
+                      {item.confidenceScore}/100
+                    </strong>
+                  </div>
+
+                  <div className="analytics-skill">
+                    <span>Problem Solving</span>
+                    <strong>
+                      {item.problemSolvingScore}/100
+                    </strong>
+                  </div>
+
+                </div>
+
+                <button
+                  className="analytics-view-btn"
+                  onClick={() =>
+                    navigate(
+                      `/analytics/${item.interviewId}`
+                    )
+                  }
                 >
-                  /100
-                </span>
-              </div>
+                  View Full Analytics
+                </button>
 
-              <div style={{ marginBottom: "20px" }}>
-                <p>Technical: {item.technicalScore}/100</p>
-                <p>Communication: {item.communicationScore}/100</p>
-                <p>Confidence: {item.confidenceScore}/100</p>
-                <p>
-                  Problem Solving: {item.problemSolvingScore}/100
-                </p>
               </div>
+            ))}
 
-              <button
-                onClick={() =>
-                  navigate(`/analytics/${item.interviewId}`)
-                }
-                style={{
-                  width: "100%",
-                  padding: "12px",
-                  border: "none",
-                  borderRadius: "8px",
-                  cursor: "pointer",
-                  fontSize: "15px",
-                }}
-              >
-                View Full Analytics
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
+          </div>
+        )}
+
+      </div>
     </div>
   );
 }
