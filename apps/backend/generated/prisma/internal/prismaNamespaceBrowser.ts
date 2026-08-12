@@ -53,6 +53,8 @@ export const AnyNull = runtime.AnyNull
 export const ModelName = {
   User: 'User',
   Interview: 'Interview',
+  Resume: 'Resume',
+  ResumeChunk: 'ResumeChunk',
   InterviewAnalytics: 'InterviewAnalytics',
   Message: 'Message'
 } as const
@@ -90,6 +92,7 @@ export const InterviewScalarFieldEnum = {
   candidateName: 'candidateName',
   githubMetadata: 'githubMetadata',
   resumeText: 'resumeText',
+  resumeId: 'resumeId',
   status: 'status',
   score: 'score',
   previousQuestion: 'previousQuestion',
@@ -100,6 +103,30 @@ export const InterviewScalarFieldEnum = {
 } as const
 
 export type InterviewScalarFieldEnum = (typeof InterviewScalarFieldEnum)[keyof typeof InterviewScalarFieldEnum]
+
+
+export const ResumeScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  fileName: 'fileName',
+  text: 'text',
+  hash: 'hash',
+  createdAt: 'createdAt'
+} as const
+
+export type ResumeScalarFieldEnum = (typeof ResumeScalarFieldEnum)[keyof typeof ResumeScalarFieldEnum]
+
+
+export const ResumeChunkScalarFieldEnum = {
+  id: 'id',
+  resumeId: 'resumeId',
+  content: 'content',
+  embedding: 'embedding',
+  chunkIndex: 'chunkIndex',
+  createdAt: 'createdAt'
+} as const
+
+export type ResumeChunkScalarFieldEnum = (typeof ResumeChunkScalarFieldEnum)[keyof typeof ResumeChunkScalarFieldEnum]
 
 
 export const InterviewAnalyticsScalarFieldEnum = {
@@ -143,6 +170,14 @@ export const JsonNullValueInput = {
 } as const
 
 export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
+
+
+export const NullableJsonNullValueInput = {
+  DbNull: DbNull,
+  JsonNull: JsonNull
+} as const
+
+export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
 
 
 export const QueryMode = {

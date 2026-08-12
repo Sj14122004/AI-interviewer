@@ -8,73 +8,114 @@ datasource db {
 }
 
 model User {
-  id         String      @id @default(cuid())
-  name       String
-  email      String      @unique
-  password   String
-  createdAt  DateTime    @default(now())
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
 
   interviews Interview[]
+  resumes    Resume[]
 }
 
 model Interview {
-  id                 String            @id @default(uuid())
+  id String @id @default(uuid())
 
-  isActive           Boolean           @default(true)
-  candidateName      String?
+  isActive      Boolean @default(true)
+  candidateName String?
 
-  githubMetadata     Json
-  
+  githubMetadata Json
+  resumeText     String
 
-  resumeText         String
+  // RAG: connect interview to the resume
+  resumeId String?
+  resume   Resume? @relation(fields: [resumeId], references: [id])
 
-  status             InterviewStatus
+  status InterviewStatus
 
-  score              Int?
+  score Int?
 
-  previousQuestion   String?
-  previousAnswer     String?
+  previousQuestion String?
+  previousAnswer   String?
 
   stage              String?
-  stageQuestionCount Int               @default(0)
+  stageQuestionCount Int     @default(0)
 
   // Relation with User
   userId String
-  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  conversations      Message[]
+  conversations Message[]
 
-  analytics          InterviewAnalytics?
+  analytics InterviewAnalytics?
+}
+
+model Resume {
+  id String @id @default(cuid())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  fileName String
+  text     String
+  hash     String
+
+  chunks ResumeChunk[]
+
+  interviews Interview[]
+
+  createdAt DateTime @default(now())
+
+  @@unique([userId, hash])
+  @@index([userId])
+}
+
+model ResumeChunk {
+  id String @id @default(cuid())
+
+  resumeId String
+  resume   Resume @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+
+  content   String
+  embedding Json?
+
+  chunkIndex Int
+
+  createdAt DateTime @default(now())
+
+  @@index([resumeId])
 }
 
 model InterviewAnalytics {
-  id                   String   @id @default(cuid())
+  id String @id @default(cuid())
 
-  interviewId          String   @unique
-  interview            Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+  interviewId String    @unique
+  interview   Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
 
-  overallScore         Int
-  technicalScore       Int
-  communicationScore   Int
-  confidenceScore      Int
-  problemSolvingScore  Int
+  overallScore        Int
+  technicalScore      Int
+  communicationScore  Int
+  confidenceScore     Int
+  problemSolvingScore Int
 
-  strengths            Json
-  improvements         Json
+  strengths    Json
+  improvements Json
 
-  feedback             String
+  feedback String
 
-  createdAt            DateTime @default(now())
+  createdAt DateTime @default(now())
 }
 
 model Message {
-  id            String      @id @default(uuid())
-  message       String
-  type          MessageType
+  id String @id @default(uuid())
 
-  interviewId   String
-  interview     Interview   @relation(fields: [interviewId], references: [id], onDelete: Cascade)
-  createdAt     DateTime @default(now())
+  message String
+  type    MessageType
+
+  interviewId String
+  interview   Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
 }
 
 enum MessageType {

@@ -52,6 +52,16 @@ export type User = Prisma.UserModel
  */
 export type Interview = Prisma.InterviewModel
 /**
+ * Model Resume
+ * 
+ */
+export type Resume = Prisma.ResumeModel
+/**
+ * Model ResumeChunk
+ * 
+ */
+export type ResumeChunk = Prisma.ResumeChunkModel
+/**
  * Model InterviewAnalytics
  * 
  */

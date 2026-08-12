@@ -20,6 +20,7 @@ import ConversationHistory from "./components/ConversationHistory";
 import ConversationDetail from "./components/ConversationDetail";
 
 import Login from "./components/Login";
+import Register from "./components/Register";
 
 export function App() {
   return (
@@ -28,7 +29,7 @@ export function App() {
 
         {/* PUBLIC ROUTE */}
         <Route path="/login" element={<Login />} />
-
+        <Route path="/register" element={<Register />} />cd 
         {/* PROTECTED ROUTES */}
         <Route element={<ProtectedRoute />}>
           <Route element={<Layout />}>

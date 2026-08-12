@@ -10,6 +10,8 @@
  */
 export type * from './models/User.ts'
 export type * from './models/Interview.ts'
+export type * from './models/Resume.ts'
+export type * from './models/ResumeChunk.ts'
 export type * from './models/InterviewAnalytics.ts'
 export type * from './models/Message.ts'
 export type * from './commonInputTypes.ts'

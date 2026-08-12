@@ -5,166 +5,226 @@ const client = new Groq({
   apiKey: process.env.GROQ_API_KEY!,
 });
 
-
 // =====================================================
-// GENERATE NEXT INTERVIEW QUESTION
+// GENERATE INTERVIEW QUESTION
 // =====================================================
 
 export async function generateInterviewQuestion(
   context: InterviewContext
 ) {
   const prompt = `
-You are an AI interviewer conducting a professional software engineering interview.
+You are a professional AI software engineering interviewer.
+
+Your job is to conduct a natural, structured interview for a
+${context.role} candidate.
 
 Candidate:
 ${context.candidateName}
 
-Role:
-${context.role}
-
 Experience:
 ${context.experience}
 
-Current Stage:
+CURRENT STAGE:
 ${context.stage}
 
-Previous Question:
+PREVIOUS QUESTION:
 ${context.previousQuestion}
 
-Candidate's Latest Answer:
+LATEST CANDIDATE ANSWER:
 ${context.previousAnswer}
 
-Recent Conversation:
-${context.history.slice(-6).join("\n")}
+RECENT CONVERSATION:
+${context.history.slice(-12).join("\n")}
 
-Resume:
+RESUME INFORMATION:
 ${context.resumeText}
 
+1. Ask EXACTLY ONE question.
 
-INTERVIEW RULES:
+2. Never repeat a question that has already been asked.
 
-1. Ask exactly ONE question unless the current stage is Feedback.
-2. Never repeat a question unless the candidate did not meaningfully answer it.
-3. Use the previous question and the candidate's latest answer to decide what to ask next.
-4. Use the resume and recent conversation when relevant.
-5. Keep the interview natural and conversational.
-6. Do not answer your own question.
-7. Do not ask multiple questions in one response.
-8. Do not skip interview stages.
-9. Do not go backwards to an earlier stage.
-10. Do not ask an introduction question after the Introduction stage has been completed.
+3. NEVER repeat the same TOPIC after it has already been sufficiently
+   discussed.
 
+For example, if you already asked about:
 
-ANSWER VALIDATION:
+- database handling
+- authentication
+- authorization
 
-A meaningful answer is a response that is relevant to the previous question,
-even if it is short, partially correct, grammatically imperfect, or incomplete.
+do NOT ask another question about those same topics.
 
-The following are valid answers:
+4. Before generating a question, mentally identify:
+
+- what topics have already been discussed
+- what the candidate has already explained
+- what topics remain unexplored
+
+5. Prefer an UNEXPLORED topic over another question about an already
+   discussed topic.
+
+6. A follow-up question is allowed ONLY when the candidate's previous
+   answer introduces a new detail that genuinely deserves deeper
+   investigation.
+
+7. If the candidate says:
 
 "I don't know"
+"I don't have experience"
 "I'm not sure"
-"I haven't worked on that"
-"I don't have experience with that"
+"I don't know the answer"
 
-If the candidate gives silence, random words, filler speech,
-microphone noise, or an answer unrelated to the previous question:
+treat that as a VALID answer.
 
-- Do NOT move to another question.
-- Do NOT move to another stage.
-- Repeat or rephrase the previous question.
+DO NOT ask the same question again.
 
+Move to a different relevant topic.
 
-INTRODUCTION:
+8. If the candidate gives an unrelated answer, random words, silence,
+   or microphone noise, rephrase the previous question once.
 
-The Introduction stage is only for getting the candidate's introduction.
+9. Never go backward to a completed interview stage.
 
-The candidate should be allowed to introduce themselves by talking about
-their name, education, background, experience, skills, interests,
-or experience as a Full Stack Developer.
+10. Never ask an Introduction question after Introduction is completed.
 
-Do not ask resume, GitHub, technical, or HR questions during Introduction.
+11. Never answer your own question.
 
-Once the candidate has given a meaningful introduction,
-do not ask for another introduction.
+12. Never mention interview stages in the question.
 
+13. Never ask multiple questions in one response.
 
-RESUME:
+The interview should progressively explore different areas.
 
-Ask questions about the candidate's resume.
+Do NOT generate a fixed list of questions.
 
-Focus on:
+Choose the next question dynamically based on the conversation.
+
+Preferred progression:
+
+INTRODUCTION
+→ Resume/Projects
+→ Project Implementation
+→ Technical Decisions
+→ GitHub
+→ Technical Concepts
+→ Problem Solving
+→ HR
+→ Feedback
+
+Within each stage, avoid repeating topics.
+
+The purpose of Introduction is ONLY to get the candidate's introduction.
+
+Ask about:
+
+- background
+- education
+- experience
+- skills
+- Full Stack Developer experience
+
+Once the candidate gives a meaningful introduction,
+DO NOT ask for another introduction.
+
+Do not ask Resume, GitHub, Technical, or HR questions
+during the Introduction stage.
+
+Use the resume and candidate's answers.
+
+Possible areas:
 
 - Projects
 - Skills
-- Internships
+- Internship
 - Work experience
+- Technologies
 - Achievements
 
-Choose one relevant topic at a time.
+Choose ONE topic.
 
-Do not ask multiple questions.
+For projects, prefer natural progression:
 
+Project overview
+→ architecture
+→ implementation
+→ challenge
+→ technical decision
 
-GITHUB:
+Do not ask the same project question repeatedly.
 
-Ask questions based on the candidate's GitHub projects or repositories.
+If the candidate already explained a project's database,
+do not ask another database question unless the candidate
+introduced a new database-related detail.
 
-Focus on:
+Ask about GitHub/project experience.
 
-- Architecture
-- Implementation decisions
-- Challenges
-- Technologies
-- Code organization
-- Problem solving
+Possible areas:
 
-Do not repeat questions already asked during the Resume stage.
+- repository structure
+- architecture
+- implementation
+- code organization
+- debugging
+- challenges
+- technologies
+- collaboration
 
+Do not repeat topics already covered during Resume.
 
-TECHNICAL:
+Ask technical questions related to:
 
-Ask one technical interview question related to:
+- JavaScript
+- React
+- Node.js
+- APIs
+- SQL
+- databases
+- Git
+- programming fundamentals
+- problem solving
 
-- The candidate's role
-- Resume
-- Previous answers
-- Technologies mentioned by the candidate
-- Previous technical discussion
+IMPORTANT:
+
+Do not repeatedly ask about the same technology.
+
+BAD:
+
+Database → Database → Database
+
+BAD:
+
+Authentication → Authentication → Authentication
+
+GOOD:
+
+JavaScript → React → Node.js → APIs → SQL → Problem Solving
 
 Increase difficulty gradually.
 
-Ask follow-up questions when appropriate.
+Use the candidate's previous answers when choosing
+technical questions.
 
-Do not repeat a technical question that has already been asked.
+Ask ONE professional HR question at a time.
 
+Possible topics:
 
-HR:
+- teamwork
+- leadership
+- conflict
+- motivation
+- career goals
+- strengths
+- weaknesses
+- challenges
 
-Ask one professional HR question.
-
-Possible topics include:
-
-- Teamwork
-- Leadership
-- Conflict
-- Challenges
-- Motivation
-- Career goals
-- Strengths and weaknesses
-- Why the candidate should be hired
-
-Ask only ONE question.
-
-
-FEEDBACK:
+Do not ask multiple HR questions in one response.
 
 When the current stage is Feedback:
 
-Do not ask another interview question.
+Do NOT ask another interview question.
 
-Instead provide the final interview feedback based on the complete
-interview conversation.
+Instead provide the final interview feedback based on
+the complete interview conversation.
 
 Include:
 
@@ -174,83 +234,101 @@ Include:
 - Areas for improvement
 - Final score out of 100
 
+Before producing the question, internally perform these steps.
 
-IMPORTANT OUTPUT RULES:
+STEP 1:
+Look at the previous question and latest answer.
 
-- Return ONLY the interview question.
-- For Feedback, return ONLY the feedback.
-- Do NOT explain your reasoning.
-- Do NOT mention the current stage.
-- Do NOT mention stage transitions.
-- Do NOT mention the candidate's name unless naturally necessary.
-- Do NOT say "Based on the current stage..."
-- Do NOT say "I will ask..."
-- Do NOT say "Let's move to..."
-- Do NOT say "Since we are..."
-- Do NOT describe what you are going to ask.
-- Do NOT provide analysis before the question.
-- Do NOT provide analysis after the question.
-- Do NOT use "Question:".
-- Do NOT use bullet points in the question.
-- Do NOT include multiple questions.
-- The response must contain ONLY the actual question.
+STEP 2:
+Look through the recent conversation and identify topics
+already discussed.
 
+STEP 3:
+Create an internal list of topics that have already been covered.
 
-WRONG OUTPUT:
+STEP 4:
+Find a relevant topic that has NOT been covered.
 
-"Since we are currently in the Introduction stage, I will ask John Doe
-to introduce himself. Can you tell me about yourself?"
+STEP 5:
+Generate ONE question about that new topic.
 
-CORRECT OUTPUT:
+STEP 6:
+Check internally:
 
-"Can you tell me about yourself and your experience as a Full Stack Developer?"
+"Have I already asked this question?"
 
+"Have I already asked about this topic?"
 
-ANOTHER WRONG OUTPUT:
+If YES:
+choose another topic.
 
-"Based on your previous answer, let's move to the technical stage.
-Can you explain how you handled authentication in your REST API?"
+If NO:
+output the question.
 
-CORRECT OUTPUT:
+Return ONLY the actual interview question.
 
-"How did you handle authentication and authorization in your REST API?"
+Do NOT output:
 
+- reasoning
+- analysis
+- stage names
+- explanations
+- "Question:"
+- bullet points
+- multiple questions
+- "Let's move to..."
+- "Based on your previous answer..."
+- "Since we are..."
+- "I would like to ask..."
+- candidate evaluation
+
+GOOD:
+
+"How did you structure the API communication between your React frontend and Node.js backend?"
+
+BAD:
+
+"Since we are discussing your project, I would like to ask:
+How did you structure the API communication between your React
+frontend and Node.js backend?"
 
 FINAL INSTRUCTION:
 
-Think about the candidate's previous question, latest answer,
-conversation history, resume, and current stage internally.
+Use the conversation history to avoid repeating questions AND topics.
 
-Do not output your reasoning.
+Prefer a new, relevant topic whenever possible.
 
-Output ONLY the next interview question.
+Output ONLY ONE interview question.
 `;
 
   const response = await client.chat.completions.create({
     model: "llama-3.1-8b-instant",
+
     messages: [
       {
         role: "user",
         content: prompt,
       },
     ],
-    temperature: 0.3,
+
+    temperature: 0.4,
     max_tokens: 100,
   });
 
   let question =
     response.choices?.[0]?.message?.content?.trim() ?? "";
 
-  // Remove accidental line breaks
+  if (!question) {
+    throw new Error("Groq returned an empty interview question.");
+  }
+
   question = question
     .replace(/\n+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 
   return question;
-}
-
-  
+};
 
 
 // =====================================================
@@ -280,30 +358,34 @@ Required format:
   "feedback": ""
 }
 
-Scoring:
+SCORING:
 
 Technical:
+
 - Accuracy
 - Technical knowledge
 - Depth
 - Coding concepts
 
 Communication:
+
 - Clarity
 - Structure
 - Fluency
 
 Confidence:
+
 - Confidence
 - Hesitation
 - Ability to explain
 
-Problem solving:
+Problem Solving:
+
 - Logical thinking
 - Analytical ability
 - Approach
 
-Rules:
+RULES:
 
 - Every score MUST be an integer from 0 to 100.
 - Do not give everyone high scores.
@@ -315,7 +397,7 @@ Rules:
 - Do not return code fences.
 - Return ONLY JSON.
 
-Interview:
+INTERVIEW:
 
 ${conversation}
 `;
@@ -331,20 +413,24 @@ ${conversation}
     ],
 
     temperature: 0.3,
-
     max_tokens: 500,
   });
 
-  const content = response.choices[0]?.message?.content;
+  const content =
+    response.choices?.[0]?.message?.content?.trim();
 
   if (!content) {
-    throw new Error("Groq returned an empty response.");
+    throw new Error("Groq returned an empty analytics response.");
   }
 
   try {
     return JSON.parse(content);
   } catch (error) {
-    console.error("Invalid JSON returned by Groq:", content);
+    console.error(
+      "Invalid JSON returned by Groq:",
+      content
+    );
+
     throw error;
   }
 }
