@@ -1,159 +1,225 @@
-# Turborepo starter
+AI Interviewer is a full-stack, AI-powered voice interview platform that simulates a real software engineering interview.
 
-This Turborepo starter is maintained by the Turborepo core team.
+The platform allows a candidate to upload their resume and provide their GitHub profile before starting an interview. The system uses the candidate's background, resume, GitHub information, previous answers, and interview history to dynamically generate relevant interview questions.
 
-## Using this example
+Instead of simply displaying questions as text, the interviewer creates a voice-based conversation: the AI asks questions using text-to-speech, listens to the candidate through their microphone, converts the candidate's speech into text, analyzes the response, and generates the next question dynamically.
 
-Run the following command:
+At the end of the interview, the system analyzes the complete conversation and provides an AI-generated performance evaluation, including technical skills, communication, confidence, problem-solving ability, strengths, areas for improvement, and an overall score.
 
-```sh
-npx create-turbo@latest
-```
+Main Features
+ Voice-Based Interview
 
-## What's inside?
+The candidate interacts with the interviewer using their microphone instead of typing answers.
 
-This Turborepo includes the following packages/apps:
+ Dynamic AI Questions
 
-### Apps and Packages
+Questions are generated dynamically based on:
 
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `eslint-config-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
+Candidate's resume
+GitHub information
+Previous questions
+Previous answers
+Interview history
+Current interview stage
 
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
+The system attempts to avoid repeatedly asking about the same questions or topics.
 
-### Utilities
+ Resume Analysis
 
-This Turborepo has some additional tools already setup for you:
+Candidates can provide their resume before the interview. Resume information becomes part of the interview context so that the AI can ask questions relevant to the candidate's background.
 
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
+ GitHub Integration
 
-### Build
+The candidate can provide a GitHub profile, allowing the system to retrieve GitHub-related information and use it as additional context during the interview.
 
-To build all apps and packages, run the following command:
+ Speech-to-Text
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
+Candidate responses are recorded through the browser microphone and sent to the Whisper service.
 
-```sh
-cd my-turborepo
-turbo build
-```
+Voice → Audio → Whisper → Text
+ Text-to-Speech
 
-Without global `turbo`, use your package manager:
+AI-generated questions are converted into speech using the Kokoro TTS service.
 
-```sh
-cd my-turborepo
-npx turbo build
-bun dlx turbo build
-bun exec turbo build
-```
+AI Question → Kokoro → Audio → Candidate
+ AI Interview Engine
 
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+The project uses Groq's LLM infrastructure with OpenAI GPT-OSS 20B for generating interview questions and evaluating interview performance.
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+ Interview Analytics
 
-```sh
-turbo build --filter=docs
-```
+After the interview, the system generates:
 
-Without global `turbo`:
+Overall score
+Technical score
+Communication score
+Confidence score
+Problem-solving score
+Technical evidence
+Communication evidence
+Confidence evidence
+Problem-solving evidence
+Strengths
+Improvements
+Final feedback
+ Authentication
 
-```sh
-npx turbo build --filter=docs
-bun exec turbo build --filter=docs
-bun exec turbo build --filter=docs
-```
+The application includes user authentication using JWT-based authentication.
 
-### Develop
+ Database
+PostgreSQL is used to persist application data such as:
 
-To develop all apps and packages, run the following command:
+Users
+Interviews
+Messages
+Resume information
+Interview results
+Analytics
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
+Prisma is used as the database ORM.
 
-```sh
-cd my-turborepo
-turbo dev
-```
+ Containerized AI Services
 
-Without global `turbo`, use your package manager:
+The project uses Docker to run services such as:
 
-```sh
-cd my-turborepo
-npx turbo dev
-bun exec turbo dev
-bun exec turbo dev
-```
+PostgreSQL
+Whisper
+Kokoro
+Backend
 
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+This keeps the heavier AI and infrastructure services isolated from the frontend.
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
 
-```sh
-turbo dev --filter=web
-```
+ Technology Stack
+Frontend
+React
+TypeScript
+React Router
+Tailwind CSS
+Bun
+Backend
+Bun
+Node.js
+Express
+TypeScript
+JWT
+Prisma
+Database
+PostgreSQL
+Prisma ORM
+AI & Voice
+Groq
+GPT-OSS 20B
+Whisper
+Kokoro TTS
+Infrastructure
+Docker
+Docker Compose
+Turborepo
+Git/GitHub
+ Interview Processing
 
-Without global `turbo`:
+When a candidate answers a question, the application performs a complete processing pipeline:
 
-```sh
-npx turbo dev --filter=web
-bun exec turbo dev --filter=web
-bun exec turbo dev --filter=web
-```
+Browser Microphone
+       ↓
+MediaRecorder
+       ↓
+Audio Blob
+       ↓
+Backend /transcribe
+       ↓
+Whisper Service
+       ↓
+Transcript
+       ↓
+Interview Context
+       ↓
+Groq GPT-OSS 20B
+       ↓
+Next Interview Question
+       ↓
+Kokoro TTS
+       ↓
+Audio
+       ↓
+Browser
 
-### Remote Caching
+This creates a continuous voice conversation between the candidate and the AI interviewer.
 
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
+ Analytics Flow
 
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
+When the candidate finishes the interview:
 
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
+Interview Conversation
+        ↓
+Candidate Answers
+        ↓
+Groq GPT-OSS 20B
+        ↓
+Performance Evaluation
+        ↓
+┌─────────────────────┐
+│ Technical           │
+│ Communication       │
+│ Confidence          │
+│ Problem Solving     │
+│ Strengths           │
+│ Improvements        │
+│ Feedback            │
+└─────────────────────┘
+        ↓
+Analytics Dashboard
+ Why I Built This
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
+The goal of this project is to build more than a simple chatbot.
 
-```sh
-cd my-turborepo
-turbo login
-```
+I wanted to understand how a real AI-powered application works when multiple technologies have to communicate with each other:
 
-Without global `turbo`, use your package manager:
+Frontend → Backend → Database → Speech Recognition → LLM → Text-to-Speech → Frontend
 
-```sh
-cd my-turborepo
-npx turbo login
-bun exec turbo login
-bun exec turbo login
-```
+The project gave me practical experience with:
 
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
+Full-stack application architecture
+AI integration
+Voice processing
+REST APIs
+Database design
+Authentication
+Docker
+Microservices
+Asynchronous processing
+Error handling
+Deployment
+Git/GitHub
+Building and debugging a real end-to-end application
+ Project Goal
 
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
+The ultimate goal is to provide candidates with an interactive environment where they can practice software engineering interviews and receive objective feedback on their performance.
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+Instead of simply answering static questions, candidates can have a real-time voice conversation with an AI interviewer and receive detailed feedback after completing the interview.
 
-```sh
-turbo link
-```
+installation guide
 
-Without global `turbo`:
+apps/frontend/  npm install
 
-```sh
-npx turbo link
-bun exec turbo link
-bun exec turbo link
-```
+apps/backend/ npm install
 
-## Useful Links
+frontend/.env 
+VITE_BACKEND_URL=http://localhost:3001
 
-Learn more about the power of Turborepo:
+backend/.ene 
+PORT=3001
+NODE_ENV=development
 
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+DATABASE_URL=postgres://postgres:postgres@localhost:5432/mercor
+
+JWT_SECRET=your_jwt_secret
+
+GITHUB_TOKEN=your_github_token
+
+GROQ_API_KEY=your_groq_api_key
+
+WHISPER_URL=http://localhost:8000
+
+KOKORO_URL=http://localhost:8880
