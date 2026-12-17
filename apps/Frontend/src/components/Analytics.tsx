@@ -1,178 +1,53 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import "../../styles/Analytics.css";
-type AnalyticsData = {
-  id: string;
-  interviewId: string;
-  overallScore: number;
-  technicalScore: number;
-  communicationScore: number;
-  confidenceScore: number;
-  problemSolvingScore: number;
-  strengths: string[];
-  improvements: string[];
-  feedback: string;
-  createdAt: string;
-};
+import { Link } from "react-router-dom";
+import { apiJson } from "@/lib/api";
+import type { AnalyticsData } from "./ScoreReport";
+import ScoreRing from "./ScoreRing";
 
 export default function Analytics() {
   const [analytics, setAnalytics] = useState<AnalyticsData[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const navigate = useNavigate();
-
   useEffect(() => {
-    async function fetchAnalytics() {
-      try {
-        const token = localStorage.getItem("token");
-
-        const response = await fetch(
-          "http://localhost:3001/api/v1/interviews/analytics",
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(
-            data.message || "Failed to fetch analytics"
-          );
-        }
-
-        setAnalytics(data.analytics || []);
-      } catch (error) {
-        console.error("Analytics error:", error);
-        setError("Failed to load analytics.");
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    fetchAnalytics();
+    apiJson("/interviews/analytics")
+      .then((data) => setAnalytics(data.analytics))
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
   }, []);
 
-  if (loading) {
-    return (
-      <div className="analytics-loading">
-        <h2>Loading Analytics...</h2>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="analytics-error">
-        <div className="analytics-container">
-          <h1>Analytics</h1>
-          <p>{error}</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="analytics-page">
-      <div className="analytics-container">
+    <div className="page">
+      <header className="page-head">
+        <h1>Analytics</h1>
+        <p>Scores from every interview you have finished.</p>
+      </header>
 
-        <div className="analytics-header">
-          <h1>Interview Analytics</h1>
+      {loading && <p className="empty">Loading your scores...</p>}
+      {error && <p className="card empty" role="alert">{error}</p>}
 
-          <p>
-            Review your previous interview performances.
-          </p>
+      {!loading && !error && analytics.length === 0 && (
+        <div className="card empty">
+          <h2>No scores yet</h2>
+          <p>Finish an interview and its scores appear here.</p>
+          <Link to="/interview" className="btn">Start interview</Link>
         </div>
+      )}
 
-        {analytics.length === 0 ? (
-          <div className="analytics-empty">
-            <h2>No interview analytics yet.</h2>
-
-            <p>
-              Complete an interview to see your analytics here.
-            </p>
-          </div>
-        ) : (
-          <div className="analytics-grid">
-
-            {analytics.map((item) => (
-              <div
-                className="analytics-card"
-                key={item.id}
-              >
-
-                <div className="analytics-card-header">
-                  <h2>Interview</h2>
-
-                  <p>
-                    {new Date(
-                      item.createdAt
-                    ).toLocaleString()}
-                  </p>
-                </div>
-
-                <div className="overall-score">
-                  <span className="score-number">
-                    {item.overallScore}
-                  </span>
-
-                  <span className="score-total">
-                    /100
-                  </span>
-                </div>
-
-                <div className="analytics-skills">
-
-                  <div className="analytics-skill">
-                    <span>Technical</span>
-                    <strong>
-                      {item.technicalScore}/100
-                    </strong>
-                  </div>
-
-                  <div className="analytics-skill">
-                    <span>Communication</span>
-                    <strong>
-                      {item.communicationScore}/100
-                    </strong>
-                  </div>
-
-                  <div className="analytics-skill">
-                    <span>Confidence</span>
-                    <strong>
-                      {item.confidenceScore}/100
-                    </strong>
-                  </div>
-
-                  <div className="analytics-skill">
-                    <span>Problem Solving</span>
-                    <strong>
-                      {item.problemSolvingScore}/100
-                    </strong>
-                  </div>
-
-                </div>
-
-                <button
-                  className="analytics-view-btn"
-                  onClick={() =>
-                    navigate(
-                      `/analytics/${item.interviewId}`
-                    )
-                  }
-                >
-                  View Full Analytics
-                </button>
-
-              </div>
-            ))}
-
-          </div>
-        )}
-
+      <div className="rows">
+        {analytics.map((item) => (
+          <Link key={item.id} to={`/analytics/${item.interviewId}`} className="card score-row">
+            <div>
+              <strong>{new Date(item.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}</strong>
+              <span>{new Date(item.createdAt).toLocaleTimeString(undefined, { timeStyle: "short" })}</span>
+            </div>
+            <ScoreRing score={item.overallScore} label="Overall" />
+            <ScoreRing score={item.technicalScore} label="Technical" />
+            <ScoreRing score={item.communicationScore} label="Communication" />
+            <ScoreRing score={item.confidenceScore} label="Confidence" />
+            <ScoreRing score={item.problemSolvingScore} label="Problem solving" />
+          </Link>
+        ))}
       </div>
     </div>
   );

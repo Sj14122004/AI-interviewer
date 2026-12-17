@@ -52,11 +52,14 @@ export const AnyNull = runtime.AnyNull
 
 export const ModelName = {
   User: 'User',
+  Review: 'Review',
   Interview: 'Interview',
+  CodeRound: 'CodeRound',
   Resume: 'Resume',
   ResumeChunk: 'ResumeChunk',
   InterviewAnalytics: 'InterviewAnalytics',
-  Message: 'Message'
+  Message: 'Message',
+  Media: 'Media'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -80,10 +83,23 @@ export const UserScalarFieldEnum = {
   name: 'name',
   email: 'email',
   password: 'password',
+  googleId: 'googleId',
   createdAt: 'createdAt'
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
+
+
+export const ReviewScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  rating: 'rating',
+  text: 'text',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ReviewScalarFieldEnum = (typeof ReviewScalarFieldEnum)[keyof typeof ReviewScalarFieldEnum]
 
 
 export const InterviewScalarFieldEnum = {
@@ -105,6 +121,31 @@ export const InterviewScalarFieldEnum = {
 } as const
 
 export type InterviewScalarFieldEnum = (typeof InterviewScalarFieldEnum)[keyof typeof InterviewScalarFieldEnum]
+
+
+export const CodeRoundScalarFieldEnum = {
+  id: 'id',
+  interviewId: 'interviewId',
+  repo: 'repo',
+  path: 'path',
+  url: 'url',
+  startLine: 'startLine',
+  lines: 'lines',
+  bugLine: 'bugLine',
+  originalLine: 'originalLine',
+  brokenLine: 'brokenLine',
+  explanation: 'explanation',
+  hint: 'hint',
+  shownAt: 'shownAt',
+  attempts: 'attempts',
+  foundBug: 'foundBug',
+  fixedBug: 'fixedBug',
+  seconds: 'seconds',
+  verdict: 'verdict',
+  createdAt: 'createdAt'
+} as const
+
+export type CodeRoundScalarFieldEnum = (typeof CodeRoundScalarFieldEnum)[keyof typeof CodeRoundScalarFieldEnum]
 
 
 export const ResumeScalarFieldEnum = {
@@ -159,6 +200,17 @@ export const MessageScalarFieldEnum = {
 export type MessageScalarFieldEnum = (typeof MessageScalarFieldEnum)[keyof typeof MessageScalarFieldEnum]
 
 
+export const MediaScalarFieldEnum = {
+  name: 'name',
+  mimeType: 'mimeType',
+  version: 'version',
+  data: 'data',
+  updatedAt: 'updatedAt'
+} as const
+
+export type MediaScalarFieldEnum = (typeof MediaScalarFieldEnum)[keyof typeof MediaScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -190,6 +242,14 @@ export const QueryMode = {
 export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode]
 
 
+export const NullsOrder = {
+  first: 'first',
+  last: 'last'
+} as const
+
+export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
+
+
 export const JsonNullValueFilter = {
   DbNull: DbNull,
   JsonNull: JsonNull,
@@ -197,12 +257,4 @@ export const JsonNullValueFilter = {
 } as const
 
 export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
-
-
-export const NullsOrder = {
-  first: 'first',
-  last: 'last'
-} as const
-
-export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
 

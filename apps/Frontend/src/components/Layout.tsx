@@ -1,32 +1,28 @@
 import { Outlet } from "react-router-dom";
-import { useState } from "react";
-import { Menu, X } from "lucide-react";
-
+import { isSignedIn } from "@/lib/session";
+import Footer from "./Footer";
 import Sidebar from "./Sidebar";
-import "../../styles/Layout.css";
+import TopNav from "./TopNav";
 
+// The sidebar belongs to the signed-in app. Visitors get the landing page's
+// top bar on the pages they can open.
 export default function Layout() {
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  if (!isSignedIn()) {
+    return (
+      <>
+        <TopNav />
+        <main className="public-main"><Outlet /></main>
+        <Footer />
+      </>
+    );
+  }
 
   return (
-    <div className="app-layout">
-
-      <button
-    className={`menu-btn ${sidebarOpen ? "open" : ""}`}
-    onClick={() => setSidebarOpen(!sidebarOpen)}
->
-    {sidebarOpen ? <X size={22} /> : <Menu size={22} />}
-</button>
-
-      <Sidebar
-        open={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
-      />
-
-      <main className="page-content">
+    <div className="shell">
+      <Sidebar />
+      <main className="shell-main">
         <Outlet />
       </main>
-
     </div>
   );
 }

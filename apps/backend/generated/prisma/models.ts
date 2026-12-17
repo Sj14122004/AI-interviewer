@@ -9,9 +9,12 @@
  * 🟢 You can import this file directly.
  */
 export type * from './models/User.ts'
+export type * from './models/Review.ts'
 export type * from './models/Interview.ts'
+export type * from './models/CodeRound.ts'
 export type * from './models/Resume.ts'
 export type * from './models/ResumeChunk.ts'
 export type * from './models/InterviewAnalytics.ts'
 export type * from './models/Message.ts'
+export type * from './models/Media.ts'
 export type * from './commonInputTypes.ts'

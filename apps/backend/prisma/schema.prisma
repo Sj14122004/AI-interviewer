@@ -11,11 +11,25 @@ model User {
   id        String   @id @default(cuid())
   name      String
   email     String   @unique
-  password  String
+  // Empty for people who only sign in with Google
+  password  String?
+  googleId  String?  @unique
   createdAt DateTime @default(now())
 
   interviews Interview[]
   resumes    Resume[]
+  review     Review?
+}
+
+// Public on the landing page. One per person.
+model Review {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating    Int
+  text      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Interview {
@@ -51,6 +65,38 @@ model Interview {
   conversations Message[]
 
   analytics InterviewAnalytics?
+  codeRound CodeRound?
+}
+
+// The Broken Code Round: a piece of the candidate's own code with one line
+// changed. Their repository is only ever read.
+model CodeRound {
+  id String @id @default(cuid())
+
+  interviewId String    @unique
+  interview   Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+
+  repo      String
+  path      String
+  url       String
+  startLine Int
+  lines     Json
+
+  bugLine      Int
+  originalLine String
+  brokenLine   String
+  explanation  String
+  hint         String
+
+  // Empty until the code is shown, and until an answer is judged
+  shownAt  DateTime?
+  attempts Int       @default(0)
+  foundBug Boolean   @default(false)
+  fixedBug Boolean   @default(false)
+  seconds  Int?
+  verdict  String?
+
+  createdAt DateTime @default(now())
 }
 
 model Resume {
@@ -130,4 +176,13 @@ enum InterviewStatus {
   Pre
   InProgress
   Done
+}
+
+// Files the website shows to everyone, such as the how-to video.
+model Media {
+  name      String   @id
+  mimeType  String
+  version   String
+  data      Bytes
+  updatedAt DateTime @updatedAt
 }

@@ -1,15 +1,20 @@
 import "../styles/globals.css";
+import "../styles/theme.css";
+import "../styles/landing.css";
+import "../styles/Interview.css";
 
 import {
   Routes,
   Route,
   BrowserRouter,
-  useLocation,
 } from "react-router-dom";
+
+import { Toaster } from "sonner";
 
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
 
+import Landing from "./components/Landing";
 import Home from "./components/Home";
 import { Form } from "./components/Form";
 import { Interview } from "./components/Interview";
@@ -27,19 +32,21 @@ import ConversationDetail from "./components/ConversationDetail";
 import Login from "./components/Login";
 import Register from "./components/Register";
 
+import { loadMedia } from "@/lib/media";
+
+// Starts with the website, before anything is drawn. The welcome comes first
+// because the robot speaks before the video plays.
+loadMedia("welcome").catch(() => {});
+loadMedia("demo-video").catch(() => {});
 
 function AppRoutes() {
-  const location = useLocation();
-
-  const isInterviewPage =
-    location.pathname.startsWith("/interview/");
-
   return (
     <Routes>
 
-      {/* ============================= */}
-      {/* PUBLIC ROUTES */}
-      {/* ============================= */}
+      <Route
+        path="/"
+        element={<Landing />}
+      />
 
       <Route
         path="/login"
@@ -51,37 +58,24 @@ function AppRoutes() {
         element={<Register />}
       />
 
-
-      {/* ============================= */}
-      {/* PROTECTED ROUTES */}
-      {/* ============================= */}
+      <Route element={<Layout />}>
+        <Route path="/faq" element={<Faq />} />
+        <Route path="/contact" element={<Contact />} />
+      </Route>
 
       <Route element={<ProtectedRoute />}>
-
-        {/* ============================= */}
-        {/* INTERVIEW PAGE */}
-        {/* No Layout / Navbar */}
-        {/* ============================= */}
 
         <Route
           path="/interview/:id"
           element={<Interview />}
         />
 
-
-        {/* ============================= */}
-        {/* NORMAL PAGES */}
-        {/* Layout + Navbar */}
-        {/* ============================= */}
-
         <Route
-          element={
-            !isInterviewPage ? <Layout /> : undefined
-          }
+          element={<Layout />}
         >
 
           <Route
-            path="/"
+            path="/home"
             element={<Home />}
           />
 
@@ -115,16 +109,6 @@ function AppRoutes() {
             element={<ConversationDetail />}
           />
 
-          <Route
-            path="/faq"
-            element={<Faq />}
-          />
-
-          <Route
-            path="/contact"
-            element={<Contact />}
-          />
-
         </Route>
 
       </Route>
@@ -138,6 +122,7 @@ export function App() {
   return (
     <BrowserRouter>
       <AppRoutes />
+      <Toaster richColors position="top-center" />
     </BrowserRouter>
   );
 }

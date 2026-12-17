@@ -44,7 +44,7 @@ AI-generated questions are converted into speech using the Kokoro TTS service.
 AI Question → Kokoro → Audio → Candidate
  AI Interview Engine
 
-The project uses Groq's LLM infrastructure with OpenAI GPT-OSS 20B for generating interview questions and evaluating interview performance.
+The project uses the Claude API (Claude Opus 5.5 by default) for generating interview questions and evaluating interview performance.
 
  Interview Analytics
 
@@ -108,8 +108,7 @@ Database
 PostgreSQL
 Prisma ORM
 AI & Voice
-Groq
-GPT-OSS 20B
+Claude API (Anthropic)
 Whisper
 Kokoro TTS
 Infrastructure
@@ -135,7 +134,7 @@ Transcript
        ↓
 Interview Context
        ↓
-Groq GPT-OSS 20B
+Claude API
        ↓
 Next Interview Question
        ↓
@@ -155,7 +154,7 @@ Interview Conversation
         ↓
 Candidate Answers
         ↓
-Groq GPT-OSS 20B
+Claude API
         ↓
 Performance Evaluation
         ↓
@@ -199,27 +198,117 @@ The ultimate goal is to provide candidates with an interactive environment where
 
 Instead of simply answering static questions, candidates can have a real-time voice conversation with an AI interviewer and receive detailed feedback after completing the interview.
 
-installation guide
+## Installation
 
-apps/frontend/  npm install
+Run `bun install` in the project root. Run it again if you move the project folder.
 
-apps/backend/ npm install
+`apps/Frontend/.env`
 
-frontend/.env 
+```
 VITE_BACKEND_URL=http://localhost:3001
+```
 
-backend/.ene 
+`apps/backend/.env`
+
+```
 PORT=3001
 NODE_ENV=development
-
 DATABASE_URL=postgres://postgres:postgres@localhost:5432/mercor
-
 JWT_SECRET=your_jwt_secret
-
 GITHUB_TOKEN=your_github_token
-
-GROQ_API_KEY=your_groq_api_key
-
+ANTHROPIC_API_KEY=your_claude_api_key
 WHISPER_URL=http://localhost:8000
-
 KOKORO_URL=http://localhost:8880
+
+# Optional. Turns on Continue with Google.
+# GOOGLE_CLIENT_ID=your_id.apps.googleusercontent.com
+
+# Optional. Defaults to claude-opus-5-5.
+# CLAUDE_MODEL=claude-opus-5-5
+```
+
+Create or update the database tables. Do this again after pulling new changes:
+
+```
+cd apps/backend
+bunx prisma migrate deploy
+bunx prisma generate
+```
+
+## Broken Code Round
+
+After the resume questions, the interviewer shows a piece of the candidate's own
+public GitHub code with one line changed, and asks them to find the bug. Claude picks
+the line. `apps/backend/codeRound.ts` checks it against the real file and only ever
+reads the repository. A file is used once per person. Candidates with no suitable
+code get two GitHub questions instead.
+
+## Welcome on the landing page
+
+The robot's spoken welcome is `apps/backend/media/welcome.mp3`. The backend saves it
+to the database when it starts. To change it, replace the file and restart the
+backend. It plays each time the website loads. Browsers block sound until the visitor clicks or presses a
+key, so when needed the robot keeps working at its laptop until they do.
+
+## Interview screen rules
+
+The interview opens only when the microphone, camera and full screen are on. Leaving
+full screen, minimising or switching tabs shows a warning, and the interview ends after
+30 seconds unless the candidate comes back (`LeftScreenWarning.tsx`).
+
+## Google login
+
+1. Open https://console.cloud.google.com/apis/credentials and create or pick a project.
+2. Set up the consent screen if Google asks for it.
+3. Choose Create credentials, OAuth client ID, Web application.
+4. Under Authorized JavaScript origins, add `http://localhost` and `http://localhost:3000`.
+   Add your real website address too when you publish it.
+5. Copy the client ID to `GOOGLE_CLIENT_ID` in `apps/backend/.env` and restart the backend.
+
+No client secret is needed. Someone who already has a password account enters that
+password once, and then both ways of logging in open the same account.
+
+## Running
+
+Start PostgreSQL and Docker Desktop, then:
+
+```
+docker start ai-interviewer-whisper ai-interviewer-kokoro
+
+cd apps/backend
+bun run index.ts
+
+cd apps/Frontend
+bun run dev
+```
+
+Open http://localhost:3000. Run the backend tests with `bun test tests` in `apps/backend`.
+
+## Deploying the website
+
+`apps/Frontend` deploys to Vercel with that folder as the root directory. The live site
+sends its backend calls to its own `/api` address. Once the backend is hosted, forward
+them by adding this as the first entry of `rewrites` in `apps/Frontend/vercel.json`:
+
+```
+{ "source": "/api/:path*", "destination": "https://your-backend-address/api/:path*" }
+```
+
+The backend also needs PostgreSQL and the Whisper and Kokoro containers running.
+
+## Landing page
+
+- **How-to video:** replace `apps/backend/media/demo.mp4` and restart the backend, which
+  saves it to the database. Browsers keep a copy and only download it again when it
+  changes. Captions are in `apps/Frontend/src/assets/demo.vtt`.
+- **Social links:** edit `apps/Frontend/src/lib/links.ts`. Empty links are hidden in production.
+- **Reviews:** written from the results page by people with a scored interview. The
+  landing page shows the six newest.
+
+## Training the interviewer
+
+Edit `apps/backend/training/interview-guide.md` and restart the backend. The guide is
+sent to Claude with every question, so it controls the style, topics and difficulty.
+
+The interviewer also learns from each candidate's history: it avoids questions from
+their last five interviews and practises the weak areas found in their last three.

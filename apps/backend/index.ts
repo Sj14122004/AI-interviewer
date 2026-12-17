@@ -7,17 +7,39 @@ import { preInterviewBody } from "./type";
 import { getGithubData } from "./github"; // adjust if your file name is different
 import { readPdf } from "./pdfReader";    // adjust if your file name is different
 import { transcribeAudio } from "./whisper";
-import { generateInterviewQuestion } from "./groq";
+import {
+  hasClaudeKey,
+  generateInterviewAnalytics,
+  generateInterviewQuestion,
+} from "./claude";
 import type { InterviewContext } from "./memoryInterview"; // Imports interview context type
 import { MessageType } from "./generated/prisma/client";
-import { getNextStage } from "./interviewStage"; // Stage transition helper
+import { advanceStage, FINAL_STAGE } from "./interviewStage";
+import {
+  answerCodeRound,
+  CODE_STAGE,
+  codeForCandidate,
+  describeCodeRound,
+  forgetCodeRound,
+  openCodeRound,
+  prepareCodeRound,
+} from "./codeRound";
+import { classifyAnswer } from "./answerIntent";
+import { isOpening, loadPastInterviews } from "./questionMemory";
 import { generateSpeech } from "./kokoro";
 import { extractCandidateName } from "./resumeParser";
-import { generateInterviewAnalytics } from "./groq";
 import { registerUser, loginUser } from "./auth/auth";
 import { authenticate } from "./auth/middleware";
+import {
+  connectGoogle,
+  PasswordNeededError,
+  signInWithGoogle,
+  verifyGoogleCredential,
+} from "./auth/google";
 import type { AuthRequest } from "./auth/middleware";
 import crypto from "crypto";
+import { deleteReview, getReview, listReviews, ReviewError, saveReview } from "./reviews";
+import { getMedia, getMediaVersion, saveMedia } from "./media";
 import { generateEmbedding } from "./Embedding";
 import { retrieveRelevantChunks } from "./Retrieval";
 const app = express();
@@ -38,6 +60,24 @@ function splitTextIntoChunks(text: string, chunkSize = 800) {
   return chunks.filter((chunk) => chunk.trim().length > 0);
 }
 
+
+// Short summary of the stored GitHub profile for the interviewer.
+function describeGithub(metadata: any) {
+  if (!metadata) return "";
+
+  const projects = (metadata.projects ?? []).map(
+    (project: any) =>
+      `- ${project.name} (${project.language ?? "unknown language"}): ${
+        project.description ?? "no description"
+      }`
+  );
+
+  return [
+    `Languages: ${(metadata.languages ?? []).join(", ") || "unknown"}`,
+    "Repositories:",
+    ...projects,
+  ].join("\n");
+}
 
 app.use(cors());
 app.use(express.json());
@@ -78,9 +118,8 @@ if (req.file) {
   
     candidateName =
       extractCandidateName(resumeText);
-        console.log("========== CANDIDATE NAME ==========");
-  console.log(candidateName);
-  console.log("====================================");
+        
+      console.log(candidateName);
    
 }
 
@@ -186,8 +225,9 @@ const interview = await prisma.interview.create({
 );
 app.post(
   "/api/v1/transcribe",
+  authenticate,
   upload.single("audio"),
-  async (req, res) => {
+  async (req: AuthRequest, res) => {
     try {
       // 1. Check audio file
       if (!req.file) {
@@ -210,9 +250,10 @@ app.post(
       console.log("Interview ID:", interviewId);
 
       // 3. Find interview
-      const interview = await prisma.interview.findUnique({
+      const interview = await prisma.interview.findFirst({
         where: {
           id: interviewId,
+          userId: req.userId,
         },
       });
 
@@ -232,212 +273,131 @@ app.post(
         });
       }
 
-      // 5. Get previous messages
-      const messages = await prisma.message.findMany({
-        where: {
-          interviewId,
-        },
-        orderBy: {
-          createdAt: "asc",
-        },
-      });
-
-      console.log("Messages found:", messages.length);
-
-      // 6. Transcribe audio
+      // 5. Transcribe audio
       const transcript = await transcribeAudio(req.file.path);
-
-      const answer = transcript.text.trim().toLowerCase();
+      const stage = interview.stage ?? "Introduction";
+      const previousQuestion = interview.previousQuestion ?? "";
 
       console.log("TRANSCRIPT:", transcript.text);
 
-      // 7. Check if candidate wants question repeated
-      const repeatQuestion =
-        answer.includes("repeat") ||
-        answer.includes("say the question again") ||
-        answer.includes("ask the question again") ||
-        answer.includes("could you repeat") ||
-        answer.includes("can you repeat");
+      // The code stays on screen for as long as its round lasts.
+      const codeRound = stage === CODE_STAGE ? await prepareCodeRound(interview) : null;
+      const code = codeRound ? codeForCandidate(codeRound) : undefined;
 
-      if (repeatQuestion) {
-        const question = interview.previousQuestion ?? "";
-
-        const audio = await generateSpeech(question);
-
+      // 6. The interview is already over
+      if (stage === FINAL_STAGE) {
         return res.json({
           success: true,
           transcript,
-          question,
-          audioGenerated: !!audio,
+          question: previousQuestion,
+          stage,
+          finished: true,
+        });
+      }
+
+      // 7. Repeat requests and unclear audio keep the same question
+      const intent = classifyAnswer(transcript.text);
+
+      if (intent === "repeat" || intent === "unclear") {
+        return res.json({
+          success: true,
+          transcript,
+          question:
+            intent === "repeat"
+              ? previousQuestion
+              : `Sorry, I didn't get that. Could you say it again? ${previousQuestion}`,
+          stage,
+          code,
           repeated: true,
         });
       }
 
-      // 8. Invalid/unclear answers
-      const invalidAnswers = [
-        "",
-        "you",
-        "thank you",
-        "yeah",
-        "yes",
-        "ok",
-        "okay",
-        "hmm",
-        "uh",
-        "um",
-      ];
+      // 8. Work out the next stage and question
+      let nextStage = "Introduction";
+      let questionCount = 0;
+      let nextCode: typeof code;
+      let question =
+        "Could you please introduce yourself and tell me a little about your background and experience as a Full Stack Developer?";
 
-      if (invalidAnswers.includes(answer)) {
-        const repeatQuestion =
-          `Sorry, I couldn't clearly hear your answer. ${interview.previousQuestion}`;
-
-        const audio = await generateSpeech(repeatQuestion);
-
-        return res.json({
-          success: true,
-          transcript,
-          question: repeatQuestion,
-          audioGenerated: !!audio,
+      const nextQuestion = async (questionStage: string) => {
+        const messages = await prisma.message.findMany({
+          where: {
+            interviewId,
+          },
+          orderBy: {
+            createdAt: "asc",
+          },
         });
-      }
 
-      // 9. Check if candidate wants to skip
-      const skipped =
-        answer.includes("don't know") ||
-        answer.includes("dont know") ||
-        answer.includes("no idea") ||
-        answer.includes("skip") ||
-        answer.includes("next question") ||
-        answer.includes("can't answer");
-
-      // 10. Current stage
-      let nextStage = interview.stage ?? "Introduction";
-
-      let questionCount =
-        interview.stageQuestionCount ?? 0;
-
-      let question = "";
-      let audio: Buffer | null = null;
-
-      // 11. Check greeting
-      const isGreetingQuestion =
-        interview.previousQuestion?.includes(
-          "How are you doing today?"
+        const { pastQuestions, weakAreas } = await loadPastInterviews(
+          interview.userId,
+          interviewId
         );
 
-      if (isGreetingQuestion) {
-        nextStage = "Introduction";
-        questionCount = 0;
-
-        question =
-          "Could you please introduce yourself and tell me a little about your background and experience as a Full Stack Developer?";
-
-        audio = await generateSpeech(question);
-
-      } else {
-
-        // 12. Increase question count
-        if (!skipped) {
-          questionCount++;
-        }
-
-        // 13. Stage transitions
-        if (
-          nextStage === "Introduction" &&
-          questionCount >= 1
-        ) {
-          nextStage = "Resume";
-          questionCount = 0;
-        }
-
-        else if (
-          nextStage === "Resume" &&
-          questionCount >= 3
-        ) {
-          nextStage = "GitHub";
-          questionCount = 0;
-        }
-
-        else if (
-          nextStage === "GitHub" &&
-          questionCount >= 2
-        ) {
-          nextStage = "Technical";
-          questionCount = 0;
-        }
-
-        else if (
-          nextStage === "Technical" &&
-          questionCount >= 8
-        ) {
-          nextStage = "HR";
-          questionCount = 0;
-        }
-
-        else if (
-          nextStage === "HR" &&
-          questionCount >= 3
-        ) {
-          nextStage = "Feedback";
-          questionCount = 0;
-        }
-        
-        
-        // 14. Create interview context
         let relevantResumeText = interview.resumeText;
-console.log("🔥 Resume ID:", interview.resumeId);
-if (interview.resumeId) {
-    console.log("🔥 RAG STARTED");
-  const relevantChunks = await retrieveRelevantChunks(
-    interview.resumeId,
-    transcript.text,
-    3
-  );
-  console.log("🔥 Chunks found:", relevantChunks.length);
-  relevantResumeText = relevantChunks
-    .map((chunk) => chunk.content)
-    .join("\n\n");
 
-  console.log("========== RAG CHUNKS ==========");
-  console.log(relevantResumeText);
-  console.log("================================");
-}
+        if (interview.resumeId) {
+          const relevantChunks = await retrieveRelevantChunks(
+            interview.resumeId,
+            transcript.text,
+            3
+          );
 
-const context: InterviewContext = {
-  candidateName: interview.candidateName ?? "",
-  role: "Full Stack Developer",
-  experience: "Fresher",
-  stage: nextStage,
+          relevantResumeText = relevantChunks
+            .map((chunk) => chunk.content)
+            .join("\n\n");
+        }
 
-  previousQuestion:
-    interview.previousQuestion ??
-    "Please introduce yourself.",
+        const context: InterviewContext = {
+          candidateName: interview.candidateName ?? "",
+          role: "Full Stack Developer",
+          experience: "Fresher",
+          stage: questionStage,
+          previousAnswer: transcript.text,
+          history: [
+            ...messages.map((msg) => `${msg.type}: ${msg.message}`),
+            `User: ${transcript.text}`,
+          ],
+          resumeText: relevantResumeText,
+          github: describeGithub(interview.githubMetadata),
+          askedQuestions: messages
+            .filter((msg) => msg.type === MessageType.Assistant)
+            .map((msg) => msg.message)
+            .filter((message) => !isOpening(message)),
+          pastQuestions,
+          weakAreas,
+        };
 
-  previousAnswer: transcript.text,
+        return generateInterviewQuestion(context);
+      };
 
-  history: [
-    ...messages.map(
-      (msg) => `${msg.type}: ${msg.message}`
-    ),
-    `User: ${transcript.text}`,
-  ],
+      if (!previousQuestion.includes("How are you doing today?")) {
+        // A skipped question counts too, so the interview always moves on.
+        ({ stage: nextStage, count: questionCount } = advanceStage(
+          stage,
+          interview.stageQuestionCount
+        ));
 
-  resumeText: relevantResumeText,
-};
-        // 15. Generate next question
-        question =
-          (await generateInterviewQuestion(context)) ?? "";
+        const selectedLine = Number(req.body.line) || null;
 
-        question = question
-          .replace(/\n+/g, " ")
-          .replace(/\s+/g, " ")
-          .trim();
-
-        // 16. Generate speech
-        audio = await generateSpeech(question);
+        if (nextStage === CODE_STAGE && stage !== CODE_STAGE) {
+          const round = await prepareCodeRound(interview);
+          nextCode = round ? codeForCandidate(round) : undefined;
+          // With no suitable code, this stage is two questions about GitHub.
+          question = round ? await openCodeRound(round) : await nextQuestion("GitHub");
+        } else if (nextStage === CODE_STAGE && codeRound) {
+          nextCode = code;
+          question = await answerCodeRound(codeRound, transcript.text, selectedLine, 1);
+        } else {
+          // The second answer is judged while the next question is written.
+          [question] = await Promise.all([
+            nextQuestion(nextStage === CODE_STAGE ? "GitHub" : nextStage),
+            codeRound && answerCodeRound(codeRound, transcript.text, selectedLine, 2),
+          ]);
+        }
       }
 
-      // 17. Update interview
+      // 9. Update interview
       await prisma.interview.update({
         where: {
           id: interviewId,
@@ -451,48 +411,58 @@ const context: InterviewContext = {
         },
       });
 
-      // 18. Save conversation
+      // 10. Save conversation
+      // Separate timestamps keep the answer before the next question.
+      const now = Date.now();
+
       await prisma.message.createMany({
         data: [
           {
             message: transcript.text,
             type: MessageType.User,
             interviewId,
+            createdAt: new Date(now),
           },
           {
             message: question,
             type: MessageType.Assistant,
             interviewId,
+            createdAt: new Date(now + 1),
           },
         ],
       });
 
-      // 19. Send response
+      // 11. Send response
       return res.json({
         success: true,
         transcript,
         question,
-        audioGenerated: !!audio,
+        stage: nextStage,
+        code: nextCode,
+        finished: nextStage === FINAL_STAGE,
       });
 
     } catch (error) {
-  console.error("========== TRANSCRIPTION ERROR ==========");
+  console.error(" TRANSCRIPTION ERROR ");
   console.error(error);
-  console.error("==========================================");
 
-  return res.status(500).json({
+  // Recording again can't fix a missing key, so the interviewer says so.
+  const status = (error as { status?: number }).status;
+  const setupProblem = !hasClaudeKey() || status === 401 || status === 403;
+
+  return res.status(setupProblem ? 503 : 500).json({
     success: false,
-    message: error instanceof Error
-      ? error.message
-      : String(error),
+    setupProblem,
+    message: setupProblem
+      ? "The question service isn't set up. Check ANTHROPIC_API_KEY in apps/backend/.env, then restart the backend."
+      : "Your answer didn't go through.",
   });
 }
   }
 );
-// 👇 PASTE HERE
-app.post("/api/v1/speak", async (req, res) => {
+app.post("/api/v1/speak", authenticate, async (req, res) => {
   try {
-    console.log("========== SPEAK ==========");
+    console.log(" SPEAK ");
     console.log("BODY:", req.body);
 
     const { text } = req.body;
@@ -531,14 +501,17 @@ app.post("/api/v1/speak", async (req, res) => {
     });
   }
 });
-console.log("REGISTERING /api/v1/interview/start");
+// Checked while the interview is being set up.
+app.get("/api/v1/interview/ready", authenticate, (req, res) => {
+  return res.json({ success: true, questions: hasClaudeKey() });
+});
+
 app.post(
   "/api/v1/interview/start",
   authenticate,
   async (req: AuthRequest, res) => {
     console.log("🔥 START ROUTE HIT");
     console.log("BODY:", req.body);
-    console.log("USER:", req.userId);
 
     try {
       const { interviewId } = req.body || {};
@@ -550,9 +523,8 @@ app.post(
         });
       }
 
-      // =====================================================
+      
       // FIND INTERVIEW
-      // =====================================================
 
       console.log("🔥 Finding interview...");
 
@@ -575,9 +547,6 @@ app.post(
         });
       }
 
-      // =====================================================
-      // CHECK IF ALREADY STOPPED
-      // =====================================================
 
       if (!interview.isActive) {
         return res.status(400).json({
@@ -587,74 +556,27 @@ app.post(
         });
       }
 
-      // =====================================================
-      // CREATE INTERVIEW CONTEXT
-      // =====================================================
 
-      const context: InterviewContext = {
-        candidateName:
-          interview.candidateName ?? "",
+      // After a page refresh, carry on with the question that is waiting.
+      if (interview.previousQuestion) {
+        const round =
+          interview.stage === CODE_STAGE ? await prepareCodeRound(interview) : null;
 
-        role: "Full Stack Developer",
-
-        experience: "Fresher",
-
-        stage:
-          interview.stage ?? "Introduction",
-
-        previousQuestion:
-          interview.previousQuestion ?? "",
-
-        previousAnswer:
-          interview.previousAnswer ?? "",
-
-        history: [],
-
-        resumeText:
-          interview.resumeText,
-      };
-
-      let question: string;
-
-      // =====================================================
-      // FIRST QUESTION
-      // =====================================================
-
-     if (!interview.previousQuestion) {
-      question = `Hello ${
-        interview.candidateName ?? "there"
-      }, welcome to the interview! It's great to have you here. How are you doing today?`;
-
-        console.log(
-          "🔥 First introduction question generated."
-        );
-      } else {
-        // ===================================================
-        // NEXT QUESTION
-        // ===================================================
-
-        console.log(
-          "🔥 Generating next interview question..."
-        );
-
-        question =
-          await generateInterviewQuestion(
-            context
-          );
-
-        console.log(
-          "🔥 Next question generated:",
-          question
-        );
+        return res.json({
+          success: true,
+          question: interview.previousQuestion,
+          stage: interview.stage ?? "Introduction",
+          code: round ? codeForCandidate(round) : undefined,
+          finished: interview.stage === FINAL_STAGE,
+        });
       }
 
-      // =====================================================
-      // SAVE QUESTION
-      // =====================================================
+      // Takes a while, so it runs during the first stages. It handles its own errors.
+      prepareCodeRound(interview).catch(console.error);
 
-      console.log(
-        "🔥 Saving previous question..."
-      );
+      const question = `Hello ${
+        interview.candidateName || "there"
+      }, welcome to the interview! It's great to have you here. How are you doing today?`;
 
       await prisma.interview.update({
         where: {
@@ -663,30 +585,18 @@ app.post(
 
         data: {
           previousQuestion: question,
+          stage: "Introduction",
+          status: "InProgress",
         },
       });
-
-      // =====================================================
-      // SAVE ASSISTANT MESSAGE
-      // =====================================================
-
-      console.log(
-        "🔥 Saving assistant message..."
-      );
 
       await prisma.message.create({
         data: {
           interviewId,
-
           message: question,
-
           type: MessageType.Assistant,
         },
       });
-
-      // =====================================================
-      // RETURN QUESTION
-      // =====================================================
 
       console.log(
         "🔥 START ROUTE SUCCESS"
@@ -695,6 +605,8 @@ app.post(
       return res.json({
         success: true,
         question,
+        stage: "Introduction",
+        finished: false,
       });
     } catch (err) {
       console.error(
@@ -718,7 +630,6 @@ app.post(
   async (req: AuthRequest, res) => {
     console.log("STOP endpoint called");
     console.log(req.body);
-    console.log("USER:", req.userId);
 
     try {
       const { interviewId, duration } = req.body || {};
@@ -760,7 +671,8 @@ app.post(
         },
         data: {
           isActive: false,
-          duration: duration ?? 0,
+          duration: duration ?? interview.duration,
+          status: "Done",
         },
       });
 
@@ -783,7 +695,12 @@ app.post(
         },
       });
 
-      const conversation = conversationMessages
+      forgetCodeRound(interviewId);
+      const codeRound = await prisma.codeRound.findFirst({
+        where: { interviewId, attempts: { gt: 0 } },
+      });
+
+      let conversation = conversationMessages
         .map((msg) => {
           const speaker =
             msg.type === MessageType.Assistant
@@ -794,6 +711,8 @@ app.post(
         })
         .join("\n\n");
 
+      if (codeRound) conversation += `\n\n${describeCodeRound(codeRound)}`;
+
       let analytics;
 
 try {
@@ -803,24 +722,17 @@ try {
 
   console.log("🔥 Analytics generated:", analytics);
 } catch (analyticsError) {
-  console.error(
-    "🔥 ANALYTICS GENERATION ERROR:",
-    analyticsError
-  );
+  // Never store made-up scores. The result page offers a retry.
+  console.error("ANALYTICS GENERATION ERROR:", analyticsError);
 
-  analytics = {
-    overallScore: 0,
-    technicalScore: 0,
-    communicationScore: 0,
-    confidenceScore: 0,
-    problemSolvingScore: 0,
-    strengths: [],
-    improvements: [
-      "Not enough interview data was available for a complete evaluation.",
-    ],
-    feedback:
-      "The interview ended before enough reliable information was available to generate a complete evaluation.",
-  };
+  return res.json({
+    success: true,
+    completed: true,
+    evaluationFailed: true,
+    questionsAnswered,
+    duration: duration ?? interview.duration,
+    message: "The interview was saved, but the evaluation could not be generated.",
+  });
 }
 
       await prisma.interviewAnalytics.upsert({
@@ -920,16 +832,19 @@ app.get(
   },
 });
 
+const codeRound = await prisma.codeRound.findFirst({
+  where: { interviewId: id, shownAt: { not: null } },
+});
+
 const date = interview.createdAt;
 
 const duration = interview.duration;
 
-console.log("========== ANALYTICS GET ==========");
+console.log(" ANALYTICS GET ");
 console.log("Interview ID:", id);
 console.log("Duration from DATABASE:", interview.duration);
 console.log("Duration being SENT:", duration);
 console.log("Question count:", questionCount);
-console.log("===================================");
 
 return res.json({
   success: true,
@@ -938,6 +853,8 @@ return res.json({
     ...analytics,
     createdAt: interview.createdAt,
   },
+
+  codeRound,
 
   questionCount,
 
@@ -1053,7 +970,7 @@ app.get(
           userId: req.userId,
         },
         orderBy: {
-          id: "desc",
+          createdAt: "desc",
         },
         include: {
           analytics: true,
@@ -1105,7 +1022,7 @@ app.post("/api/v1/auth/register", async (req, res) => {
 
 app.post("/api/v1/auth/login", async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password, googleCredential } = req.body;
 
     if (!email || !password) {
       return res.status(400).json({
@@ -1115,6 +1032,14 @@ app.post("/api/v1/auth/login", async (req, res) => {
     }
 
     const result = await loginUser(email, password);
+
+    // Sent when someone with a password account has just chosen Google.
+    if (googleCredential) {
+      await connectGoogle(
+        result.user.id,
+        await verifyGoogleCredential(googleCredential)
+      );
+    }
 
     return res.status(200).json({
       success: true,
@@ -1131,6 +1056,115 @@ app.post("/api/v1/auth/login", async (req, res) => {
     });
   }
 });
+
+app.get("/api/v1/reviews", async (req, res) => {
+  try {
+    return res.json({ success: true, ...(await listReviews()) });
+  } catch (error) {
+    console.error("Error reading reviews:", error);
+    return res.status(500).json({ success: false, message: "Reviews couldn't load." });
+  }
+});
+
+app.get("/api/v1/reviews/mine", authenticate, async (req: AuthRequest, res) => {
+  try {
+    return res.json({ success: true, review: await getReview(req.userId!) });
+  } catch (error) {
+    console.error("Error reading a review:", error);
+    return res.status(500).json({ success: false, message: "Your review couldn't load." });
+  }
+});
+
+app.put("/api/v1/reviews/mine", authenticate, async (req: AuthRequest, res) => {
+  try {
+    await saveReview(req.userId!, req.body);
+    return res.json({ success: true });
+  } catch (error) {
+    if (error instanceof ReviewError) {
+      return res.status(400).json({ success: false, message: error.message });
+    }
+    console.error("Error saving a review:", error);
+    return res.status(500).json({ success: false, message: "Your review wasn't saved. Try again." });
+  }
+});
+
+app.delete("/api/v1/reviews/mine", authenticate, async (req: AuthRequest, res) => {
+  try {
+    await deleteReview(req.userId!);
+    return res.json({ success: true });
+  } catch (error) {
+    console.error("Error deleting a review:", error);
+    return res.status(500).json({ success: false, message: "Your review wasn't deleted. Try again." });
+  }
+});
+
+// The browser asks for the version first, and only downloads a file when it
+// doesn't already hold that version.
+app.get("/api/v1/media/:name", async (req, res) => {
+  try {
+    const version = await getMediaVersion(req.params.name);
+    if (!version) {
+      return res.status(404).json({ success: false, message: "That file hasn't been added yet." });
+    }
+    return res.json({ success: true, version });
+  } catch (error) {
+    console.error("Error reading a media version:", error);
+    return res.status(500).json({ success: false, message: "The file couldn't load." });
+  }
+});
+
+app.get("/api/v1/media/:name/:version", async (req, res) => {
+  try {
+    const media = await getMedia(req.params.name, req.params.version);
+    if (!media) {
+      return res.status(404).json({ success: false, message: "File not found." });
+    }
+
+    // A changed file gets a new version, and so a new address.
+    res.setHeader("Content-Type", media.mimeType);
+    res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    return res.send(Buffer.from(media.data));
+  } catch (error) {
+    console.error("Error reading a media file:", error);
+    return res.status(500).json({ success: false, message: "The file couldn't load." });
+  }
+});
+
+// The client ID is public. The login page uses it to show Google's button.
+app.get("/api/v1/auth/google", (req, res) => {
+  return res.json({
+    success: true,
+    clientId: process.env.GOOGLE_CLIENT_ID || null,
+  });
+});
+
+app.post("/api/v1/auth/google", async (req, res) => {
+  try {
+    const profile = await verifyGoogleCredential(req.body?.credential);
+
+    return res.json({
+      success: true,
+      ...(await signInWithGoogle(profile)),
+    });
+  } catch (error) {
+    if (error instanceof PasswordNeededError) {
+      return res.status(409).json({
+        success: false,
+        passwordNeeded: true,
+        email: error.email,
+        message: error.message,
+      });
+    }
+
+    console.error("Google login error:", error);
+
+    return res.status(401).json({
+      success: false,
+      message: "Google sign-in didn't work. Try again.",
+    });
+  }
+});
+
 app.use((req, res) => {
   console.log("❌ UNMATCHED ROUTE:", req.method, req.url);
 
@@ -1144,4 +1178,14 @@ app.use((req, res) => {
 
 app.listen(3001, () => {
   console.log("Server running on port 3001");
+
+  saveMedia().catch((error) =>
+    console.error("The welcome and video could not be saved to the database:", error)
+  );
+
+  if (!hasClaudeKey()) {
+    console.warn(
+      "ANTHROPIC_API_KEY is not set in apps/backend/.env. Interview questions and evaluations need it."
+    );
+  }
 });

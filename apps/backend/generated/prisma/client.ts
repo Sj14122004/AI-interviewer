@@ -47,10 +47,20 @@ export { Prisma }
  */
 export type User = Prisma.UserModel
 /**
+ * Model Review
+ * 
+ */
+export type Review = Prisma.ReviewModel
+/**
  * Model Interview
  * 
  */
 export type Interview = Prisma.InterviewModel
+/**
+ * Model CodeRound
+ * 
+ */
+export type CodeRound = Prisma.CodeRoundModel
 /**
  * Model Resume
  * 
@@ -71,3 +81,8 @@ export type InterviewAnalytics = Prisma.InterviewAnalyticsModel
  * 
  */
 export type Message = Prisma.MessageModel
+/**
+ * Model Media
+ * 
+ */
+export type Media = Prisma.MediaModel

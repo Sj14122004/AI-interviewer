@@ -1,99 +1,53 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import "../styles/Login.css";
+import { useState, type FormEvent } from "react";
+import { useLocation } from "react-router-dom";
+import { postJson } from "@/lib/api";
+import { useSignIn, type LoginState } from "@/lib/session";
+import AuthPage from "./AuthPage";
+import GoogleButton from "./GoogleButton";
 
 export default function Login() {
-  const navigate = useNavigate();
-
-  const [email, setEmail] = useState("");
+  const state = useLocation().state as LoginState | null;
+  const signIn = useSignIn();
+  const [google, setGoogle] = useState(state?.google);
+  const [email, setEmail] = useState(google?.email ?? "");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  async function handleLogin(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleLogin(event: FormEvent) {
+    event.preventDefault();
+    setError("");
+    setLoading(true);
 
     try {
-      const response = await fetch(
-        "http://localhost:3001/api/v1/auth/login",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            email,
-            password,
-          }),
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        alert(data.message || "Login failed");
-        return;
-      }
-
-      // Save JWT
-      localStorage.setItem("token", data.token);
-
-      console.log("Login successful");
-      console.log("Token saved:", data.token);
-
-      // Go to main website
-      navigate("/");
-    } catch (error) {
-      console.error("Login error:", error);
-      alert("Unable to connect to server");
+      signIn(await postJson("/auth/login", { email, password, googleCredential: google?.credential }));
+    } catch (err) {
+      setError((err as Error).message);
+      setLoading(false);
     }
   }
 
   return (
-    <div className="login-container">
-      <div className="login-box">
-        <h1>Welcome Back</h1>
-
-        <p>Login to continue your AI interview</p>
-
-        <form onSubmit={handleLogin}>
-          <div>
-            <label>Email</label>
-
-            <input
-              type="email"
-              placeholder="Enter your email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </div>
-
-          <div>
-            <label>Password</label>
-
-            <input
-              type="password"
-              placeholder="Enter your password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-          </div>
-
-          <button type="submit">
-            Login
-          </button>
-        </form>
-
-        <p>
-          Don't have an account?{" "}
-          <button
-            type="button"
-            onClick={() => navigate("/register")}
-          >
-            Register
-          </button>
-        </p>
-      </div>
-    </div>
+    <AuthPage title="Log in" intro="Pick up your interview practice where you left off.">
+      {google ? (
+        <p className="notice" role="status">{google.message}</p>
+      ) : (
+        <GoogleButton onPasswordNeeded={(next) => { setGoogle(next); setEmail(next.email); }} />
+      )}
+      <form onSubmit={handleLogin}>
+        <label>
+          Email
+          <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} readOnly={!!google} required />
+        </label>
+        <label>
+          Password
+          <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        </label>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <button type="submit" className="btn" disabled={loading}>
+          {loading ? "Logging in..." : google ? "Log in and connect Google" : "Log in"}
+        </button>
+      </form>
+    </AuthPage>
   );
 }

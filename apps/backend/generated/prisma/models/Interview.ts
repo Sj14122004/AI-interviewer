@@ -304,6 +304,7 @@ export type InterviewWhereInput = {
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   conversations?: Prisma.MessageListRelationFilter
   analytics?: Prisma.XOR<Prisma.InterviewAnalyticsNullableScalarRelationFilter, Prisma.InterviewAnalyticsWhereInput> | null
+  codeRound?: Prisma.XOR<Prisma.CodeRoundNullableScalarRelationFilter, Prisma.CodeRoundWhereInput> | null
 }
 
 export type InterviewOrderByWithRelationInput = {
@@ -326,6 +327,7 @@ export type InterviewOrderByWithRelationInput = {
   user?: Prisma.UserOrderByWithRelationInput
   conversations?: Prisma.MessageOrderByRelationAggregateInput
   analytics?: Prisma.InterviewAnalyticsOrderByWithRelationInput
+  codeRound?: Prisma.CodeRoundOrderByWithRelationInput
 }
 
 export type InterviewWhereUniqueInput = Prisma.AtLeast<{
@@ -351,6 +353,7 @@ export type InterviewWhereUniqueInput = Prisma.AtLeast<{
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   conversations?: Prisma.MessageListRelationFilter
   analytics?: Prisma.XOR<Prisma.InterviewAnalyticsNullableScalarRelationFilter, Prisma.InterviewAnalyticsWhereInput> | null
+  codeRound?: Prisma.XOR<Prisma.CodeRoundNullableScalarRelationFilter, Prisma.CodeRoundWhereInput> | null
 }, "id">
 
 export type InterviewOrderByWithAggregationInput = {
@@ -415,6 +418,7 @@ export type InterviewCreateInput = {
   user: Prisma.UserCreateNestedOneWithoutInterviewsInput
   conversations?: Prisma.MessageCreateNestedManyWithoutInterviewInput
   analytics?: Prisma.InterviewAnalyticsCreateNestedOneWithoutInterviewInput
+  codeRound?: Prisma.CodeRoundCreateNestedOneWithoutInterviewInput
 }
 
 export type InterviewUncheckedCreateInput = {
@@ -435,6 +439,7 @@ export type InterviewUncheckedCreateInput = {
   userId: string
   conversations?: Prisma.MessageUncheckedCreateNestedManyWithoutInterviewInput
   analytics?: Prisma.InterviewAnalyticsUncheckedCreateNestedOneWithoutInterviewInput
+  codeRound?: Prisma.CodeRoundUncheckedCreateNestedOneWithoutInterviewInput
 }
 
 export type InterviewUpdateInput = {
@@ -455,6 +460,7 @@ export type InterviewUpdateInput = {
   user?: Prisma.UserUpdateOneRequiredWithoutInterviewsNestedInput
   conversations?: Prisma.MessageUpdateManyWithoutInterviewNestedInput
   analytics?: Prisma.InterviewAnalyticsUpdateOneWithoutInterviewNestedInput
+  codeRound?: Prisma.CodeRoundUpdateOneWithoutInterviewNestedInput
 }
 
 export type InterviewUncheckedUpdateInput = {
@@ -475,6 +481,7 @@ export type InterviewUncheckedUpdateInput = {
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   conversations?: Prisma.MessageUncheckedUpdateManyWithoutInterviewNestedInput
   analytics?: Prisma.InterviewAnalyticsUncheckedUpdateOneWithoutInterviewNestedInput
+  codeRound?: Prisma.CodeRoundUncheckedUpdateOneWithoutInterviewNestedInput
 }
 
 export type InterviewCreateManyInput = {
@@ -654,18 +661,6 @@ export type BoolFieldUpdateOperationsInput = {
   set?: boolean
 }
 
-export type NullableStringFieldUpdateOperationsInput = {
-  set?: string | null
-}
-
-export type IntFieldUpdateOperationsInput = {
-  set?: number
-  increment?: number
-  decrement?: number
-  multiply?: number
-  divide?: number
-}
-
 export type EnumInterviewStatusFieldUpdateOperationsInput = {
   set?: $Enums.InterviewStatus
 }
@@ -676,6 +671,20 @@ export type NullableIntFieldUpdateOperationsInput = {
   decrement?: number
   multiply?: number
   divide?: number
+}
+
+export type InterviewCreateNestedOneWithoutCodeRoundInput = {
+  create?: Prisma.XOR<Prisma.InterviewCreateWithoutCodeRoundInput, Prisma.InterviewUncheckedCreateWithoutCodeRoundInput>
+  connectOrCreate?: Prisma.InterviewCreateOrConnectWithoutCodeRoundInput
+  connect?: Prisma.InterviewWhereUniqueInput
+}
+
+export type InterviewUpdateOneRequiredWithoutCodeRoundNestedInput = {
+  create?: Prisma.XOR<Prisma.InterviewCreateWithoutCodeRoundInput, Prisma.InterviewUncheckedCreateWithoutCodeRoundInput>
+  connectOrCreate?: Prisma.InterviewCreateOrConnectWithoutCodeRoundInput
+  upsert?: Prisma.InterviewUpsertWithoutCodeRoundInput
+  connect?: Prisma.InterviewWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.InterviewUpdateToOneWithWhereWithoutCodeRoundInput, Prisma.InterviewUpdateWithoutCodeRoundInput>, Prisma.InterviewUncheckedUpdateWithoutCodeRoundInput>
 }
 
 export type InterviewCreateNestedManyWithoutResumeInput = {
@@ -765,6 +774,7 @@ export type InterviewCreateWithoutUserInput = {
   resume?: Prisma.ResumeCreateNestedOneWithoutInterviewsInput
   conversations?: Prisma.MessageCreateNestedManyWithoutInterviewInput
   analytics?: Prisma.InterviewAnalyticsCreateNestedOneWithoutInterviewInput
+  codeRound?: Prisma.CodeRoundCreateNestedOneWithoutInterviewInput
 }
 
 export type InterviewUncheckedCreateWithoutUserInput = {
@@ -784,6 +794,7 @@ export type InterviewUncheckedCreateWithoutUserInput = {
   stageQuestionCount?: number
   conversations?: Prisma.MessageUncheckedCreateNestedManyWithoutInterviewInput
   analytics?: Prisma.InterviewAnalyticsUncheckedCreateNestedOneWithoutInterviewInput
+  codeRound?: Prisma.CodeRoundUncheckedCreateNestedOneWithoutInterviewInput
 }
 
 export type InterviewCreateOrConnectWithoutUserInput = {
@@ -833,6 +844,102 @@ export type InterviewScalarWhereInput = {
   userId?: Prisma.StringFilter<"Interview"> | string
 }
 
+export type InterviewCreateWithoutCodeRoundInput = {
+  id?: string
+  isActive?: boolean
+  candidateName?: string | null
+  createdAt?: Date | string
+  duration?: number
+  githubMetadata: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  resumeText: string
+  status: $Enums.InterviewStatus
+  score?: number | null
+  previousQuestion?: string | null
+  previousAnswer?: string | null
+  stage?: string | null
+  stageQuestionCount?: number
+  resume?: Prisma.ResumeCreateNestedOneWithoutInterviewsInput
+  user: Prisma.UserCreateNestedOneWithoutInterviewsInput
+  conversations?: Prisma.MessageCreateNestedManyWithoutInterviewInput
+  analytics?: Prisma.InterviewAnalyticsCreateNestedOneWithoutInterviewInput
+}
+
+export type InterviewUncheckedCreateWithoutCodeRoundInput = {
+  id?: string
+  isActive?: boolean
+  candidateName?: string | null
+  createdAt?: Date | string
+  duration?: number
+  githubMetadata: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  resumeText: string
+  resumeId?: string | null
+  status: $Enums.InterviewStatus
+  score?: number | null
+  previousQuestion?: string | null
+  previousAnswer?: string | null
+  stage?: string | null
+  stageQuestionCount?: number
+  userId: string
+  conversations?: Prisma.MessageUncheckedCreateNestedManyWithoutInterviewInput
+  analytics?: Prisma.InterviewAnalyticsUncheckedCreateNestedOneWithoutInterviewInput
+}
+
+export type InterviewCreateOrConnectWithoutCodeRoundInput = {
+  where: Prisma.InterviewWhereUniqueInput
+  create: Prisma.XOR<Prisma.InterviewCreateWithoutCodeRoundInput, Prisma.InterviewUncheckedCreateWithoutCodeRoundInput>
+}
+
+export type InterviewUpsertWithoutCodeRoundInput = {
+  update: Prisma.XOR<Prisma.InterviewUpdateWithoutCodeRoundInput, Prisma.InterviewUncheckedUpdateWithoutCodeRoundInput>
+  create: Prisma.XOR<Prisma.InterviewCreateWithoutCodeRoundInput, Prisma.InterviewUncheckedCreateWithoutCodeRoundInput>
+  where?: Prisma.InterviewWhereInput
+}
+
+export type InterviewUpdateToOneWithWhereWithoutCodeRoundInput = {
+  where?: Prisma.InterviewWhereInput
+  data: Prisma.XOR<Prisma.InterviewUpdateWithoutCodeRoundInput, Prisma.InterviewUncheckedUpdateWithoutCodeRoundInput>
+}
+
+export type InterviewUpdateWithoutCodeRoundInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  candidateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  duration?: Prisma.IntFieldUpdateOperationsInput | number
+  githubMetadata?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  resumeText?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumInterviewStatusFieldUpdateOperationsInput | $Enums.InterviewStatus
+  score?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  previousQuestion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousAnswer?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  stage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  stageQuestionCount?: Prisma.IntFieldUpdateOperationsInput | number
+  resume?: Prisma.ResumeUpdateOneWithoutInterviewsNestedInput
+  user?: Prisma.UserUpdateOneRequiredWithoutInterviewsNestedInput
+  conversations?: Prisma.MessageUpdateManyWithoutInterviewNestedInput
+  analytics?: Prisma.InterviewAnalyticsUpdateOneWithoutInterviewNestedInput
+}
+
+export type InterviewUncheckedUpdateWithoutCodeRoundInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  candidateName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  duration?: Prisma.IntFieldUpdateOperationsInput | number
+  githubMetadata?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  resumeText?: Prisma.StringFieldUpdateOperationsInput | string
+  resumeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumInterviewStatusFieldUpdateOperationsInput | $Enums.InterviewStatus
+  score?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  previousQuestion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousAnswer?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  stage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  stageQuestionCount?: Prisma.IntFieldUpdateOperationsInput | number
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  conversations?: Prisma.MessageUncheckedUpdateManyWithoutInterviewNestedInput
+  analytics?: Prisma.InterviewAnalyticsUncheckedUpdateOneWithoutInterviewNestedInput
+}
+
 export type InterviewCreateWithoutResumeInput = {
   id?: string
   isActive?: boolean
@@ -850,6 +957,7 @@ export type InterviewCreateWithoutResumeInput = {
   user: Prisma.UserCreateNestedOneWithoutInterviewsInput
   conversations?: Prisma.MessageCreateNestedManyWithoutInterviewInput
   analytics?: Prisma.InterviewAnalyticsCreateNestedOneWithoutInterviewInput
+  codeRound?: Prisma.CodeRoundCreateNestedOneWithoutInterviewInput
 }
 
 export type InterviewUncheckedCreateWithoutResumeInput = {
@@ -869,6 +977,7 @@ export type InterviewUncheckedCreateWithoutResumeInput = {
   userId: string
   conversations?: Prisma.MessageUncheckedCreateNestedManyWithoutInterviewInput
   analytics?: Prisma.InterviewAnalyticsUncheckedCreateNestedOneWithoutInterviewInput
+  codeRound?: Prisma.CodeRoundUncheckedCreateNestedOneWithoutInterviewInput
 }
 
 export type InterviewCreateOrConnectWithoutResumeInput = {
@@ -914,6 +1023,7 @@ export type InterviewCreateWithoutAnalyticsInput = {
   resume?: Prisma.ResumeCreateNestedOneWithoutInterviewsInput
   user: Prisma.UserCreateNestedOneWithoutInterviewsInput
   conversations?: Prisma.MessageCreateNestedManyWithoutInterviewInput
+  codeRound?: Prisma.CodeRoundCreateNestedOneWithoutInterviewInput
 }
 
 export type InterviewUncheckedCreateWithoutAnalyticsInput = {
@@ -933,6 +1043,7 @@ export type InterviewUncheckedCreateWithoutAnalyticsInput = {
   stageQuestionCount?: number
   userId: string
   conversations?: Prisma.MessageUncheckedCreateNestedManyWithoutInterviewInput
+  codeRound?: Prisma.CodeRoundUncheckedCreateNestedOneWithoutInterviewInput
 }
 
 export type InterviewCreateOrConnectWithoutAnalyticsInput = {
@@ -968,6 +1079,7 @@ export type InterviewUpdateWithoutAnalyticsInput = {
   resume?: Prisma.ResumeUpdateOneWithoutInterviewsNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutInterviewsNestedInput
   conversations?: Prisma.MessageUpdateManyWithoutInterviewNestedInput
+  codeRound?: Prisma.CodeRoundUpdateOneWithoutInterviewNestedInput
 }
 
 export type InterviewUncheckedUpdateWithoutAnalyticsInput = {
@@ -987,6 +1099,7 @@ export type InterviewUncheckedUpdateWithoutAnalyticsInput = {
   stageQuestionCount?: Prisma.IntFieldUpdateOperationsInput | number
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   conversations?: Prisma.MessageUncheckedUpdateManyWithoutInterviewNestedInput
+  codeRound?: Prisma.CodeRoundUncheckedUpdateOneWithoutInterviewNestedInput
 }
 
 export type InterviewCreateWithoutConversationsInput = {
@@ -1006,6 +1119,7 @@ export type InterviewCreateWithoutConversationsInput = {
   resume?: Prisma.ResumeCreateNestedOneWithoutInterviewsInput
   user: Prisma.UserCreateNestedOneWithoutInterviewsInput
   analytics?: Prisma.InterviewAnalyticsCreateNestedOneWithoutInterviewInput
+  codeRound?: Prisma.CodeRoundCreateNestedOneWithoutInterviewInput
 }
 
 export type InterviewUncheckedCreateWithoutConversationsInput = {
@@ -1025,6 +1139,7 @@ export type InterviewUncheckedCreateWithoutConversationsInput = {
   stageQuestionCount?: number
   userId: string
   analytics?: Prisma.InterviewAnalyticsUncheckedCreateNestedOneWithoutInterviewInput
+  codeRound?: Prisma.CodeRoundUncheckedCreateNestedOneWithoutInterviewInput
 }
 
 export type InterviewCreateOrConnectWithoutConversationsInput = {
@@ -1060,6 +1175,7 @@ export type InterviewUpdateWithoutConversationsInput = {
   resume?: Prisma.ResumeUpdateOneWithoutInterviewsNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutInterviewsNestedInput
   analytics?: Prisma.InterviewAnalyticsUpdateOneWithoutInterviewNestedInput
+  codeRound?: Prisma.CodeRoundUpdateOneWithoutInterviewNestedInput
 }
 
 export type InterviewUncheckedUpdateWithoutConversationsInput = {
@@ -1079,6 +1195,7 @@ export type InterviewUncheckedUpdateWithoutConversationsInput = {
   stageQuestionCount?: Prisma.IntFieldUpdateOperationsInput | number
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   analytics?: Prisma.InterviewAnalyticsUncheckedUpdateOneWithoutInterviewNestedInput
+  codeRound?: Prisma.CodeRoundUncheckedUpdateOneWithoutInterviewNestedInput
 }
 
 export type InterviewCreateManyUserInput = {
@@ -1115,6 +1232,7 @@ export type InterviewUpdateWithoutUserInput = {
   resume?: Prisma.ResumeUpdateOneWithoutInterviewsNestedInput
   conversations?: Prisma.MessageUpdateManyWithoutInterviewNestedInput
   analytics?: Prisma.InterviewAnalyticsUpdateOneWithoutInterviewNestedInput
+  codeRound?: Prisma.CodeRoundUpdateOneWithoutInterviewNestedInput
 }
 
 export type InterviewUncheckedUpdateWithoutUserInput = {
@@ -1134,6 +1252,7 @@ export type InterviewUncheckedUpdateWithoutUserInput = {
   stageQuestionCount?: Prisma.IntFieldUpdateOperationsInput | number
   conversations?: Prisma.MessageUncheckedUpdateManyWithoutInterviewNestedInput
   analytics?: Prisma.InterviewAnalyticsUncheckedUpdateOneWithoutInterviewNestedInput
+  codeRound?: Prisma.CodeRoundUncheckedUpdateOneWithoutInterviewNestedInput
 }
 
 export type InterviewUncheckedUpdateManyWithoutUserInput = {
@@ -1187,6 +1306,7 @@ export type InterviewUpdateWithoutResumeInput = {
   user?: Prisma.UserUpdateOneRequiredWithoutInterviewsNestedInput
   conversations?: Prisma.MessageUpdateManyWithoutInterviewNestedInput
   analytics?: Prisma.InterviewAnalyticsUpdateOneWithoutInterviewNestedInput
+  codeRound?: Prisma.CodeRoundUpdateOneWithoutInterviewNestedInput
 }
 
 export type InterviewUncheckedUpdateWithoutResumeInput = {
@@ -1206,6 +1326,7 @@ export type InterviewUncheckedUpdateWithoutResumeInput = {
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   conversations?: Prisma.MessageUncheckedUpdateManyWithoutInterviewNestedInput
   analytics?: Prisma.InterviewAnalyticsUncheckedUpdateOneWithoutInterviewNestedInput
+  codeRound?: Prisma.CodeRoundUncheckedUpdateOneWithoutInterviewNestedInput
 }
 
 export type InterviewUncheckedUpdateManyWithoutResumeInput = {
@@ -1276,6 +1397,7 @@ export type InterviewSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   conversations?: boolean | Prisma.Interview$conversationsArgs<ExtArgs>
   analytics?: boolean | Prisma.Interview$analyticsArgs<ExtArgs>
+  codeRound?: boolean | Prisma.Interview$codeRoundArgs<ExtArgs>
   _count?: boolean | Prisma.InterviewCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["interview"]>
 
@@ -1343,6 +1465,7 @@ export type InterviewInclude<ExtArgs extends runtime.Types.Extensions.InternalAr
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   conversations?: boolean | Prisma.Interview$conversationsArgs<ExtArgs>
   analytics?: boolean | Prisma.Interview$analyticsArgs<ExtArgs>
+  codeRound?: boolean | Prisma.Interview$codeRoundArgs<ExtArgs>
   _count?: boolean | Prisma.InterviewCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type InterviewIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1361,6 +1484,7 @@ export type $InterviewPayload<ExtArgs extends runtime.Types.Extensions.InternalA
     user: Prisma.$UserPayload<ExtArgs>
     conversations: Prisma.$MessagePayload<ExtArgs>[]
     analytics: Prisma.$InterviewAnalyticsPayload<ExtArgs> | null
+    codeRound: Prisma.$CodeRoundPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1776,6 +1900,7 @@ export interface Prisma__InterviewClient<T, Null = never, ExtArgs extends runtim
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   conversations<T extends Prisma.Interview$conversationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Interview$conversationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MessagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   analytics<T extends Prisma.Interview$analyticsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Interview$analyticsArgs<ExtArgs>>): Prisma.Prisma__InterviewAnalyticsClient<runtime.Types.Result.GetResult<Prisma.$InterviewAnalyticsPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  codeRound<T extends Prisma.Interview$codeRoundArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Interview$codeRoundArgs<ExtArgs>>): Prisma.Prisma__CodeRoundClient<runtime.Types.Result.GetResult<Prisma.$CodeRoundPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2280,6 +2405,25 @@ export type Interview$analyticsArgs<ExtArgs extends runtime.Types.Extensions.Int
    */
   include?: Prisma.InterviewAnalyticsInclude<ExtArgs> | null
   where?: Prisma.InterviewAnalyticsWhereInput
+}
+
+/**
+ * Interview.codeRound
+ */
+export type Interview$codeRoundArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CodeRound
+   */
+  select?: Prisma.CodeRoundSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the CodeRound
+   */
+  omit?: Prisma.CodeRoundOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CodeRoundInclude<ExtArgs> | null
+  where?: Prisma.CodeRoundWhereInput
 }
 
 /**

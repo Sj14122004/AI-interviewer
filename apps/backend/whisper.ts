@@ -8,7 +8,7 @@ export async function transcribeAudio(filePath: string) {
   formData.append("audio", fs.createReadStream(filePath));
 
   const response = await axios.post(
-    "http://localhost:8000/transcribe",
+    `${process.env.WHISPER_URL || "http://localhost:8000"}/transcribe`,
     formData,
     {
       headers: formData.getHeaders(),

@@ -1,335 +1,113 @@
-import { useState } from "react";
-import { Button } from "../components/ui/button";
-import { Input } from "../components/ui/input";
-import {
-  VolumeX,
-  Mic,
-  Wifi,
-  Lightbulb,
-  Info,
-  FileText,
-} from "lucide-react";
-import { toast } from "sonner";
-import axios from "axios";
-import { BACKEND_URL } from "@/lib/config";
+import { FileText } from "lucide-react";
+import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import "../../styles/Form.css";
+import { toast } from "sonner";
+import { apiJson } from "@/lib/api";
+import { STAGES } from "@/lib/stages";
+import SettingUp from "./SettingUp";
+import interviewer from "../assets/interviewer.jpg";
 
 export function Form() {
   const [github, setGithub] = useState("");
   const [loading, setLoading] = useState(false);
   const [resume, setResume] = useState<File | null>(null);
-
   const navigate = useNavigate();
 
-  async function onSubmit() {
-    if (!github) {
-      toast("Please provide a valid GitHub URL");
-      return;
-    }
-
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
     setLoading(true);
+
+    // Browsers only allow full screen directly after a click, so ask now.
+    document.documentElement.requestFullscreen?.().catch(() => {});
 
     try {
       const formData = new FormData();
+      formData.append("github", github.trim());
+      if (resume) formData.append("resume", resume);
 
-      formData.append("github", github);
-
-      if (resume) {
-        formData.append("resume", resume);
-      }
-
-      const token = localStorage.getItem("token");
-
-      const response = await axios.post(
-        `${BACKEND_URL}/api/v1/pre-interview`,
-        formData,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
-      console.log(response.data);
-
-      navigate(`/interview/${response.data.id}`);
-
-      toast("Interview started!");
+      const data = await apiJson("/pre-interview", { method: "POST", body: formData });
+      navigate(`/interview/${data.id}`);
     } catch (err) {
-      console.error(err);
-      toast("Something went wrong");
-    } finally {
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+
+      const message = (err as Error).message;
+      toast.error(
+        message.includes("status code 404")
+          ? "That GitHub profile doesn't exist. Check the link."
+          : message
+      );
       setLoading(false);
     }
   }
 
+  if (loading) {
+    return (
+      <SettingUp
+        title="I'm setting up your interview"
+        steps={[
+          { label: "Reading your resume and GitHub", state: "working" },
+          { label: "Turn on your microphone", state: "working" },
+          { label: "Turn on your camera", state: "working" },
+          { label: "Open full screen", state: "working" },
+        ]}
+      />
+    );
+  }
+
   return (
-    <div className="app">
-
-      <div className="content">
-
-        <div className="home-page">
-
-          {/* ================= HEADER ================= */}
-
-          <div className="hero">
-
-            <h1>AI Interviewer</h1>
-
-            <p>
-              Practice AI-powered interviews with resume analysis,
-              GitHub review and realistic voice conversations.
-            </p>
-
-          </div>
-
-
-          {/* ================= INTERVIEW AREA ================= */}
-
-          <div className="interview-setup-container">
-
-            <div className="interview-layout">
-
-
-              {/* ================= LEFT : FORM ================= */}
-
-              <div className="interview-card">
-
-                <h2 className="head-ing">
-                  Interview Setup
-                </h2>
-
-
-                {/* GitHub */}
-
-                <div className="form-group">
-
-                  <label>
-                    GitHub Profile
-                    <p style={{ fontSize: "13px", fontWeight: 500 }}>
-                      Only paste GitHub profile link
-                    </p>
-                  </label>
-
-                  <Input
-                    placeholder="https://github.com/username"
-                    value={github}
-                    onChange={(e) =>
-                      setGithub(e.target.value)
-                    }
-                  />
-
-                </div>
-
-
-                {/* Resume */}
-
-                <div className="form-group">
-
-                  <label>
-                    Resume (PDF)
-                  </label>
-
-                  <label className="upload-box">
-
-                    <div className="upload-icon">
-                      <FileText
-                        size={44}
-                        strokeWidth={1.6}
-                      />
-                    </div>
-
-                    <h3>
-                      Upload Resume
-                    </h3>
-
-                    <p>
-                      Click to browse
-                    </p>
-
-                    <input
-                      type="file"
-                      accept=".pdf"
-                      className="hidden"
-                      onChange={(e) => {
-                        if (e.target.files?.[0]) {
-                          setResume(e.target.files[0]);
-                        }
-                      }}
-                    />
-
-                  </label>
-
-
-                  {resume && (
-                    <div className="resume-name">
-                      <span>✓</span>
-                      {resume.name}
-                    </div>
-                  )}
-
-                </div>
-
-
-                {/* Start Interview */}
-
-                <Button
-                  className="start-btn"
-                  disabled={loading}
-                  onClick={onSubmit}
-                >
-                  {loading
-                    ? "Preparing Interview..."
-                    : "Start AI Interview"}
-                </Button>
-
-              </div>
-
-
-              {/* ================= RIGHT : INSTRUCTIONS ================= */}
-
-              <div className="interview-instructions">
-
-                <h3>
-                  Before You Start
-                </h3>
-
-
-                {/* Quiet Environment */}
-
-                <div className="instruction-item">
-
-                  <div className="instruction-icon">
-                    <VolumeX
-                      size={20}
-                      strokeWidth={1.8}
-                    />
-                  </div>
-
-                  <div className="instruction-content">
-
-                    <strong>
-                      Quiet Environment
-                    </strong>
-
-                    <p>
-                      Make sure you are sitting in a
-                      quiet place without background noise.
-                    </p>
-
-                  </div>
-
-                </div>
-
-
-                {/* Microphone */}
-
-                <div className="instruction-item">
-
-                  <div className="instruction-icon">
-                    <Mic
-                      size={20}
-                      strokeWidth={1.8}
-                    />
-                  </div>
-
-                  <div className="instruction-content">
-
-                    <strong>
-                      Check Your Microphone
-                    </strong>
-
-                    <p>
-                      Make sure your microphone is
-                      connected and working properly.
-                    </p>
-
-                  </div>
-
-                </div>
-
-
-                {/* Internet */}
-
-                <div className="instruction-item">
-
-                  <div className="instruction-icon">
-                    <Wifi
-                      size={20}
-                      strokeWidth={1.8}
-                    />
-                  </div>
-
-                  <div className="instruction-content">
-
-                    <strong>
-                      Stable Internet
-                    </strong>
-
-                    <p>
-                      Use a stable internet connection
-                      for a smooth interview.
-                    </p>
-
-                  </div>
-
-                </div>
-
-
-                {/* Speaking */}
-
-                <div className="instruction-item">
-
-                  <div className="instruction-icon">
-                    <Lightbulb
-                      size={20}
-                      strokeWidth={1.8}
-                    />
-                  </div>
-
-                  <div className="instruction-content">
-
-                    <strong>
-                      Be Ready to Speak
-                    </strong>
-
-                    <p>
-                      Answer clearly and naturally just
-                      like a real interview.
-                    </p>
-
-                  </div>
-
-                </div>
-
-
-                {/* Information */}
-
-                <div className="instruction-note">
-
-                  <Info
-                    size={18}
-                    strokeWidth={1.8}
-                  />
-
-                  <p>
-                    Your microphone will be used during
-                    the interview to capture your answers.
-                  </p>
-
-                </div>
-
-              </div>
-
-            </div>
-
-          </div>
-
-        </div>
-
+    <div className="page">
+      <header className="page-head">
+        <h1>Set up your interview</h1>
+        <p>Questions are written from your resume and repositories.</p>
+      </header>
+
+      <div className="setup">
+        <form className="card setup-form" onSubmit={onSubmit}>
+          <label>
+            GitHub profile
+            <input
+              type="text"
+              placeholder="https://github.com/username"
+              value={github}
+              onChange={(e) => setGithub(e.target.value)}
+              required
+            />
+          </label>
+
+          <label className="upload">
+            <FileText size={28} strokeWidth={1.6} aria-hidden />
+            <strong>{resume ? resume.name : "Choose your resume"}</strong>
+            <span>{resume ? "Click to pick a different file" : "PDF, optional but recommended"}</span>
+            <input
+              type="file"
+              accept=".pdf"
+              onChange={(e) => e.target.files?.[0] && setResume(e.target.files[0])}
+            />
+          </label>
+
+          <button type="submit" className="btn start-btn">
+            Start interview
+          </button>
+          <p className="hint">
+            The interview runs in full screen and needs your camera and microphone on.
+            Your video stays on this device and is never uploaded.
+          </p>
+        </form>
+
+        <aside className="card setup-side">
+          <img src={interviewer} alt="The AI interviewer" />
+          <h2>What to expect</h2>
+          <ol className="stage-list">
+            {STAGES.map((stage) => (
+              <li key={stage.name}>
+                <strong>{stage.name}</strong>
+                <span>{stage.questions} {stage.questions === 1 ? "question" : "questions"}</span>
+              </li>
+            ))}
+          </ol>
+          <p className="hint">Find a quiet room. If you don't know an answer, say so and the interview moves on.</p>
+        </aside>
       </div>
-
     </div>
   );
 }

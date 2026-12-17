@@ -1,146 +1,36 @@
-import {
-  House,
-  Mic,
-  BarChart3,
-  HelpCircle,
-  Mail,
-  FileText,
-} from "lucide-react";
+import { BarChart3, HelpCircle, History, House, LogOut, Mail, Video } from "lucide-react";
+import { NavLink, useNavigate } from "react-router-dom";
+import { signOut } from "@/lib/session";
 
-import { useNavigate, useLocation } from "react-router-dom";
-import { useEffect, useRef } from "react";
+const links = [
+  { to: "/home", label: "Home", icon: House },
+  { to: "/interview", label: "Interview", icon: Video },
+  { to: "/analytics", label: "Analytics", icon: BarChart3 },
+  { to: "/conversation-history", label: "History", icon: History },
+  { to: "/faq", label: "FAQ", icon: HelpCircle },
+  { to: "/contact", label: "Contact", icon: Mail },
+];
 
-import "../../styles/Sidebar.css";
-
-type SidebarProps = {
-  open: boolean;
-  onClose: () => void;
-};
-
-export default function Sidebar({ open, onClose }: SidebarProps) {
+export default function Sidebar() {
   const navigate = useNavigate();
-  const location = useLocation();
 
-  const sidebarRef = useRef<HTMLElement>(null);
-
-  // Close sidebar when clicking anywhere outside it
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        open &&
-        sidebarRef.current &&
-        !sidebarRef.current.contains(event.target as Node)
-      ) {
-        onClose();
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [open, onClose]);
-
-  // Close sidebar when navigating to another page
-  const handleNavigate = (path: string) => {
-    navigate(path);
-    onClose();
-  };
+  function logout() {
+    signOut();
+    navigate("/");
+  }
 
   return (
-    <aside
-      ref={sidebarRef}
-      className={`sidebar ${open ? "open" : ""}`}
-    >
-      <h2>InterviewAI</h2>
-
-      <div className="menu-title">Main Menu</div>
-
-      <div className="menu">
-
-        {/* Home */}
-        <div
-          className={`menu-item ${
-            location.pathname === "/" ? "active" : ""
-          }`}
-          onClick={() => handleNavigate("/")}
-        >
-          <House size={20} />
-          <span>Home</span>
-        </div>
-
-        {/* Interview */}
-        <div
-          className={`menu-item ${
-            location.pathname === "/interview" ? "active" : ""
-          }`}
-          onClick={() => handleNavigate("/interview")}
-        >
-          <Mic size={20} />
-          <span>Interview</span>
-        </div>
-
-        {/* Analytics */}
-        <div
-          className={`menu-item ${
-            location.pathname === "/analytics" ||
-            location.pathname.startsWith("/analytics/")
-              ? "active"
-              : ""
-          }`}
-          onClick={() => handleNavigate("/analytics")}
-        >
-          <BarChart3 size={20} />
-          <span>Analytics</span>
-        </div>
-
-      </div>
-      
-
-      <div
-  className={`menu-item ${
-    location.pathname === "/conversation-history" ? "active" : ""
-  }`}
-  onClick={() => {
-    onClose();
-    navigate("/conversation-history");
-  }}
->
-  <FileText size={20} />
-  <span>Conversation History</span>
-</div>
-
-
-      <div className="menu-title general">
-        General
-      </div>
-
-      <div className="menu">
-
-        {/* FAQ */}
-        <div
-          className={`menu-item ${
-            location.pathname === "/faq" ? "active" : ""
-          }`}
-          onClick={() => handleNavigate("/faq")}
-        >
-          <HelpCircle size={20} />
-          <span>FAQ</span>
-        </div>
-
-        {/* Contact */}
-        <div
-          className={`menu-item ${
-            location.pathname === "/contact" ? "active" : ""
-          }`}
-          onClick={() => handleNavigate("/contact")}
-        >
-          <Mail size={20} />
-          <span>Contact Us</span>
-        </div>
-
-      </div>
-    </aside>
+    <nav className="rail" aria-label="Main">
+      {links.map(({ to, label, icon: Icon }) => (
+        <NavLink key={to} to={to}>
+          <Icon size={20} aria-hidden />
+          <span>{label}</span>
+        </NavLink>
+      ))}
+      <button type="button" className="rail-logout" onClick={logout}>
+        <LogOut size={20} aria-hidden />
+        <span>Log out</span>
+      </button>
+    </nav>
   );
 }
