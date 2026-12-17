@@ -4,6 +4,13 @@ import { prisma } from "../db";
 
 const JWT_SECRET = process.env.JWT_SECRET!;
 
+export function createSession(user: { id: string; name: string; email: string }) {
+  return {
+    token: jwt.sign({ userId: user.id }, JWT_SECRET, { expiresIn: "7d" }),
+    user: { id: user.id, name: user.name, email: user.email },
+  };
+}
+
 export async function registerUser(
   name: string,
   email: string,
@@ -46,6 +53,10 @@ export async function loginUser(
     throw new Error("Invalid email or password");
   }
 
+  if (!user.password) {
+    throw new Error("This account uses Google. Choose Continue with Google.");
+  }
+
   const passwordMatch = await bcrypt.compare(
     password,
     user.password
@@ -55,18 +66,5 @@ export async function loginUser(
     throw new Error("Invalid email or password");
   }
 
-  const token = jwt.sign(
-    { userId: user.id },
-    JWT_SECRET,
-    { expiresIn: "7d" }
-  );
-
-  return {
-    token,
-    user: {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-    },
-  };
+  return createSession(user);
 }

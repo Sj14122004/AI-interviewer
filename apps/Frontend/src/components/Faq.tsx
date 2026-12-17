@@ -1,6 +1,3 @@
-import { useState } from "react";
-import "../../styles/Faq.css"; // Change the path if needed
-
 const faqs = [
   {
     question: "What is AI Interviewer?",
@@ -10,7 +7,7 @@ const faqs = [
   {
     question: "How do I start an interview?",
     answer:
-      "Go to the Interview page, upload your resume, enter the required details, and click Start Interview.",
+      "Open the Interview page, paste your GitHub profile link, add your resume as a PDF and press Start interview.",
   },
   {
     question: "Is my resume stored securely?",
@@ -21,6 +18,16 @@ const faqs = [
     question: "What types of interviews are supported?",
     answer:
       "You can practice HR, technical, behavioral, and resume-based interviews for various software engineering roles.",
+  },
+  {
+    question: "What is the Broken Code Round?",
+    answer:
+      "The interviewer copies a piece of code from your public GitHub, changes one line so it has a bug, and shows it on screen. You say which line is wrong and how to fix it. Your real repository is only read, never changed.",
+  },
+  {
+    question: "Is my video recorded?",
+    answer:
+      "No. Your camera picture is only shown to you on the interview screen. Only your spoken answers are sent, so they can be turned into text.",
   },
   {
     question: "Do I need a microphone?",
@@ -45,29 +52,19 @@ const faqs = [
 ];
 
 export default function Faq() {
-  const [openIndex, setOpenIndex] = useState<number | null>(null);
-
   return (
-    <div className="faq-container">
-      <h1>Frequently Asked Questions</h1>
-
-      {faqs.map((faq, index) => (
-        <div className="faq-card" key={index}>
-          <button
-            className="faq-question"
-            onClick={() =>
-              setOpenIndex(openIndex === index ? null : index)
-            }
-          >
-            {faq.question}
-            <span>{openIndex === index ? "−" : "+"}</span>
-          </button>
-
-          {openIndex === index && (
-            <p className="faq-answer">{faq.answer}</p>
-          )}
-        </div>
-      ))}
+    <div className="page">
+      <header className="page-head">
+        <h1>Questions and answers</h1>
+      </header>
+      <div className="rows">
+        {faqs.map((faq) => (
+          <details key={faq.question} className="card faq">
+            <summary>{faq.question}</summary>
+            <p>{faq.answer}</p>
+          </details>
+        ))}
+      </div>
     </div>
   );
 }

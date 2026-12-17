@@ -1,107 +1,53 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, type FormEvent } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { postJson } from "@/lib/api";
+import { useSignIn, type LoginState } from "@/lib/session";
+import AuthPage from "./AuthPage";
+import GoogleButton from "./GoogleButton";
 
 export default function Register() {
   const navigate = useNavigate();
-
+  const state = useLocation().state as LoginState | null;
+  const signIn = useSignIn();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  async function handleRegister(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleRegister(event: FormEvent) {
+    event.preventDefault();
+    setError("");
+    setLoading(true);
 
     try {
-      const response = await fetch(
-        "http://localhost:3001/api/v1/auth/register",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            name,
-            email,
-            password,
-          }),
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        alert(data.message || "Registration failed");
-        return;
-      }
-
-      alert("Registration successful. Please login.");
-      navigate("/login");
-
-    } catch (error) {
-      console.error("Register error:", error);
-      alert("Unable to connect to server");
+      await postJson("/auth/register", { name, email, password });
+      signIn(await postJson("/auth/login", { email, password }));
+    } catch (err) {
+      setError((err as Error).message);
+      setLoading(false);
     }
   }
 
   return (
-    <div className="login-container">
-      <div className="login-box">
-
-        <h1>Create Account</h1>
-        <p>Create your InterviewAI account</p>
-
-        <form onSubmit={handleRegister}>
-
-          <div>
-            <label>Name</label>
-            <input
-              type="text"
-              placeholder="Enter your name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-            />
-          </div>
-
-          <div>
-            <label>Email</label>
-            <input
-              type="email"
-              placeholder="Enter your email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </div>
-
-          <div>
-            <label>Password</label>
-            <input
-              type="password"
-              placeholder="Create a password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-          </div>
-
-          <button type="submit">
-            Register
-          </button>
-
-        </form>
-
-        <p>
-          Already have an account?{" "}
-          <button
-            type="button"
-            onClick={() => navigate("/login")}
-          >
-            Login
-          </button>
-        </p>
-
-      </div>
-    </div>
+    <AuthPage title="Create an account" intro="Your interviews and scores are saved to it.">
+      <GoogleButton onPasswordNeeded={(google) => navigate("/login", { state: { from: state?.from, google } })} />
+      <form onSubmit={handleRegister}>
+        <label>
+          Name
+          <input type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />
+        </label>
+        <label>
+          Email
+          <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        </label>
+        <label>
+          Password
+          <input type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        </label>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <button type="submit" className="btn" disabled={loading}>{loading ? "Creating account..." : "Create account"}</button>
+      </form>
+    </AuthPage>
   );
 }

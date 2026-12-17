@@ -1,10 +1,11 @@
-import { Navigate, Outlet } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { isSignedIn } from "@/lib/session";
 
 export default function ProtectedRoute() {
-  const token = localStorage.getItem("token");
+  const { pathname } = useLocation();
 
-  if (!token) {
-    return <Navigate to="/login" replace />;
+  if (!isSignedIn()) {
+    return <Navigate to="/login" replace state={{ from: pathname }} />;
   }
 
   return <Outlet />;

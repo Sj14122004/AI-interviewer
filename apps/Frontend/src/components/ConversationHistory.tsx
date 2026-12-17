@@ -1,134 +1,55 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import "../../styles/ConversationHistory.css";
+import { Link } from "react-router-dom";
+import { apiJson } from "@/lib/api";
 
 type Interview = {
   id: string;
   candidateName: string | null;
   createdAt: string;
-  status: string;
-  analytics: {
-    overallScore: number;
-    technicalScore: number;
-    communicationScore: number;
-    confidenceScore: number;
-    problemSolvingScore: number;
-  } | null;
+  status: "Pre" | "InProgress" | "Done";
+  analytics: { overallScore: number } | null;
 };
+
+const STATUS = { Pre: "Not started", InProgress: "Not finished", Done: "Finished" };
 
 export default function ConversationHistory() {
   const [interviews, setInterviews] = useState<Interview[]>([]);
   const [loading, setLoading] = useState(true);
-
-  const navigate = useNavigate();
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    async function fetchInterviews() {
-      try {
-        const token = localStorage.getItem("token");
-
-        const response = await fetch(
-          "http://localhost:3001/api/v1/interviews/history",
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(
-            data.message || "Failed to fetch interview history"
-          );
-        }
-
-        setInterviews(data.interviews || []);
-      } catch (error) {
-        console.error("History error:", error);
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    fetchInterviews();
+    apiJson("/interviews/history")
+      .then((data) => setInterviews(data.interviews))
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
   }, []);
 
-  if (loading) {
-    return (
-      <div className="conversation-history-loading">
-        Loading conversation history...
-      </div>
-    );
-  }
-
   return (
-    <div className="conversation-history-page">
-      <div className="conversation-history-container">
+    <div className="page">
+      <header className="page-head">
+        <h1>Interview history</h1>
+        <p>Read back every question and answer.</p>
+      </header>
 
-        <div className="conversation-history-header">
-          <h1>Conversation History</h1>
+      {loading && <p className="empty">Loading your interviews...</p>}
+      {error && <p className="card empty" role="alert">{error}</p>}
 
-          <p>
-            View your previous AI interview conversations.
-          </p>
+      {!loading && !error && interviews.length === 0 && (
+        <div className="card empty">
+          <h2>No interviews yet</h2>
+          <p>Your conversations appear here after your first interview.</p>
+          <Link to="/interview" className="btn">Start interview</Link>
         </div>
+      )}
 
-        {interviews.length === 0 ? (
-          <div className="conversation-history-empty">
-            <h2>No interview history yet.</h2>
-
-            <p>
-              Complete an interview to see your conversation history here.
-            </p>
-          </div>
-        ) : (
-          <div className="history-grid">
-            {interviews.map((interview) => (
-              <div
-                key={interview.id}
-                className="history-card"
-              >
-                <h2>Interview</h2>
-
-                <p className="history-date">
-                  {new Date(interview.createdAt).toLocaleString()}
-                </p>
-
-                <p className="history-status">
-                  Status:{" "}
-                  <strong>{interview.status}</strong>
-                </p>
-
-                {interview.analytics ? (
-                  <p className="history-score-text">
-                    Overall Score:{" "}
-                    <strong>
-                      {interview.analytics.overallScore}/100
-                    </strong>
-                  </p>
-                ) : (
-                  <p className="history-no-analytics">
-                    No analytics available
-                  </p>
-                )}
-
-                <button
-                  className="history-view-btn"
-                  onClick={() =>
-                    navigate(
-                      `/conversation-history/${interview.id}`
-                    )
-                  }
-                >
-                  View Conversation
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-
+      <div className="rows">
+        {interviews.map((interview) => (
+          <Link key={interview.id} to={`/conversation-history/${interview.id}`} className="card history-row">
+            <strong>{new Date(interview.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</strong>
+            <span>{interview.analytics ? "Finished" : STATUS[interview.status]}</span>
+            <span>{interview.analytics ? `${interview.analytics.overallScore} out of 100` : "No score"}</span>
+          </Link>
+        ))}
       </div>
     </div>
   );

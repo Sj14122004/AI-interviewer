@@ -10,6 +10,8 @@ const entrypoints = [...new Bun.Glob("src/**/*.html").scanSync()];
 const result = await Bun.build({
   entrypoints,
   outdir,
+  // Full paths, so pages like /interview/123 find their files after a refresh.
+  publicPath: "/",
   plugins: [tailwind],
   minify: true,
   target: "browser",

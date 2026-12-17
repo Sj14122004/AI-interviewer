@@ -1,371 +1,94 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
-import "../styles/Result.css";
-
-type Analytics = {
-  overallScore: number;
-  technicalScore: number;
-  communicationScore: number;
-  confidenceScore: number;
-  problemSolvingScore: number;
-  strengths: string[];
-  improvements: string[];
-  feedback: string;
-  createdAt: string;
-};
+import { Link, useLocation, useParams } from "react-router-dom";
+import { apiJson, postJson } from "@/lib/api";
+import CodeRoundReport, { type CodeRoundData } from "./CodeRoundReport";
+import ReviewForm from "./ReviewForm";
+import ScoreReport, { type AnalyticsData } from "./ScoreReport";
 
 type ResultData = {
-  analytics: Analytics;
+  analytics: AnalyticsData;
+  codeRound: CodeRoundData | null;
   questionCount: number;
   duration: number;
   date: string;
 };
 
 export function Result() {
-  const navigate = useNavigate();
-  const location = useLocation();
+  const { state } = useLocation();
   const { id } = useParams();
-
-  const completed = location.state?.completed ?? false;
-  const questionsAnswered = location.state?.questionsAnswered ?? 0;
-
   const [result, setResult] = useState<ResultData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const load = () =>
+    apiJson<ResultData>(`/interview/${id}/analytics`)
+      .then(setResult)
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+
   useEffect(() => {
-    async function fetchResult() {
-      try {
-        if (!id || !completed) {
-          setLoading(false);
-          return;
-        }
+    load();
+  }, [id]);
 
-        const token = localStorage.getItem("token");
+  async function retry() {
+    setLoading(true);
+    setError("");
 
-if (!token) {
-  throw new Error("Authentication required");
-}
-
-      const response = await fetch(
-        `http://localhost:3001/api/v1/interview/${id}/analytics`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(
-            data.message || "Failed to fetch interview result"
-          );
-        }
-
-        setResult({
-          analytics: data.analytics,
-          questionCount: data.questionCount,
-          duration:
-            data.duration > 0
-              ? data.duration
-              : location.state?.duration ?? 0,
-          date: data.date,
-        });
-
-      } catch (error) {
-        console.error("Result error:", error);
-        setError("Failed to load interview result.");
-      } finally {
-        setLoading(false);
-      }
+    try {
+      const data = await postJson("/interview/stop", { interviewId: id });
+      if (data.evaluationFailed) throw new Error(data.message);
+      await load();
+    } catch (err) {
+      setError((err as Error).message);
+      setLoading(false);
     }
-
-    fetchResult();
-  }, [id, completed]);
-
-  // =====================================================
-  // INTERVIEW ENDED WITHOUT COMPLETION
-  // =====================================================
-
-  if (!completed) {
-    return (
-      <div className="result-page">
-        <div className="result-card">
-
-          <h1 className="result-title">
-            ⚠️ No Evaluation Available
-          </h1>
-
-          <p className="result-subtitle">
-            You ended the interview before completing it.
-          </p>
-
-          <div className="feedback-card">
-            <h2>Interview Ended Early</h2>
-
-            <p>
-              No evaluation was generated because there wasn't
-              enough information to assess your performance.
-            </p>
-
-            <p>
-              Questions Answered:{" "}
-              <strong>{questionsAnswered}</strong>
-            </p>
-          </div>
-
-          <div className="result-buttons">
-            <button onClick={() => navigate("/")}>
-              Home
-            </button>
-
-            <button onClick={() => navigate("/analytics")}>
-              Analytics
-            </button>
-          </div>
-
-        </div>
-      </div>
-    );
   }
-
-  // =====================================================
-  // LOADING
-  // =====================================================
 
   if (loading) {
-    return (
-      <div className="result-page">
-        <div className="result-card">
-          <h1>Loading Interview Result...</h1>
-        </div>
-      </div>
-    );
+    return <div className="page"><p className="empty">Scoring your interview...</p></div>;
   }
 
-  // =====================================================
-  // ERROR
-  // =====================================================
+  if (!result) {
+    const unanswered = state?.completed === false;
 
-  if (error || !result) {
     return (
-      <div className="result-page">
-        <div className="result-card">
-
-          <h1>Unable to load result</h1>
-
+      <div className="page">
+        <div className="card empty">
+          <h1>{unanswered ? "No answers to score" : "This interview has no score yet"}</h1>
           <p>
-            {error || "Interview result not found."}
+            {unanswered
+              ? "You ended the interview before answering a question, so there is nothing to evaluate."
+              : error}
           </p>
-
-          <button onClick={() => navigate("/")}>
-            Home
-          </button>
-
+          <div className="actions">
+            {!unanswered && (
+              <button type="button" className="btn" onClick={retry}>Score it again</button>
+            )}
+            <Link to="/interview" className="btn btn-quiet">Start a new interview</Link>
+          </div>
         </div>
       </div>
     );
   }
 
-  const { analytics, questionCount, duration, date } = result;
-
-  // =====================================================
-  // COMPLETED INTERVIEW
-  // =====================================================
+  const { analytics, codeRound, questionCount, duration, date } = result;
 
   return (
-    <div className="result-page">
-
-      <div className="result-card">
-
-        <h1 className="result-title">
-          🎉 Interview Completed
-        </h1>
-
-        <p className="result-subtitle">
-          Great job! Here is your interview performance.
+    <div className="page">
+      <header className="page-head">
+        <h1>Your interview results</h1>
+        <p>
+          {new Date(date).toLocaleString()}, {questionCount} questions in{" "}
+          {Math.floor(duration / 60)} min {duration % 60} sec
         </p>
-
-        {/* ================= OVERALL SCORE ================= */}
-
-        <div className="overall-score">
-
-          <div className="score-circle">
-
-            <h2>{analytics.overallScore}</h2>
-
-            <span>/100</span>
-
-          </div>
-
-          <h3>Overall Performance</h3>
-
-        </div>
-
-        {/* ================= SKILLS ================= */}
-
-        <div className="skills-section">
-
-          <div className="skill">
-
-            <span>Communication</span>
-
-            <div className="progress">
-
-              <div
-                className="fill"
-                style={{
-                  width: `${analytics.communicationScore}%`,
-                }}
-              />
-
-            </div>
-
-            <span>
-              {analytics.communicationScore}%
-            </span>
-
-          </div>
-
-
-          <div className="skill">
-
-            <span>Technical</span>
-
-            <div className="progress">
-
-              <div
-                className="fill"
-                style={{
-                  width: `${analytics.technicalScore}%`,
-                }}
-              />
-
-            </div>
-
-            <span>
-              {analytics.technicalScore}%
-            </span>
-
-          </div>
-
-
-          <div className="skill">
-
-            <span>Confidence</span>
-
-            <div className="progress">
-
-              <div
-                className="fill"
-                style={{
-                  width: `${analytics.confidenceScore}%`,
-                }}
-              />
-
-            </div>
-
-            <span>
-              {analytics.confidenceScore}%
-            </span>
-
-          </div>
-
-
-          <div className="skill">
-
-            <span>Problem Solving</span>
-
-            <div className="progress">
-
-              <div
-                className="fill"
-                style={{
-                  width: `${analytics.problemSolvingScore}%`,
-                }}
-              />
-
-            </div>
-
-            <span>
-              {analytics.problemSolvingScore}%
-            </span>
-
-          </div>
-
-        </div>
-
-        {/* ================= FEEDBACK ================= */}
-
-        <div className="feedback-card">
-
-          <h2>🤖 AI Feedback</h2>
-
-          <p>
-            {analytics.feedback}
-          </p>
-
-        </div>
-
-        {/* ================= SUMMARY ================= */}
-
-        <div className="summary-card">
-
-          <h2>Interview Summary</h2>
-
-          <div className="summary-row">
-            <span>Duration</span>
-            <span>
-              {Math.floor(duration / 60)} min {duration % 60} sec
-            </span>
-          </div>
-
-
-          <div className="summary-row">
-
-            <span>Questions</span>
-
-            <span>
-              {questionCount}
-            </span>
-
-          </div>
-
-
-          <div className="summary-row">
-
-            <span>Date</span>
-
-            <span>
-              {new Date(date).toLocaleString()}
-            </span>
-
-          </div>
-
-        </div>
-
-        {/* ================= BUTTONS ================= */}
-
-        <div className="result-buttons">
-
-          <button
-            onClick={() => navigate("/")}
-          >
-            Home
-          </button>
-
-          <button
-            onClick={() => navigate("/analytics")}
-          >
-            Analytics
-          </button>
-
-        </div>
-
+      </header>
+      <ScoreReport analytics={analytics} />
+      {codeRound && <CodeRoundReport round={codeRound} />}
+      <div className="actions">
+        <Link to="/interview" className="btn">Practise again</Link>
+        <Link to={`/conversation-history/${id}`} className="btn btn-quiet">Read the conversation</Link>
       </div>
-
+      {analytics.overallScore > 0 && <ReviewForm />}
     </div>
   );
 }
