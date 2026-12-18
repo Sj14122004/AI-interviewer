@@ -1,9 +1,10 @@
 import axios from "axios";
+import { voiceAgent } from "./voiceAgent";
 
 const KOKORO_URL = (process.env.KOKORO_URL || "http://localhost:8880").replace(/\/$/, "");
 
 export const wakeKokoro = () =>
-  axios.get(KOKORO_URL, { timeout: 60_000 }).catch(() => console.error("Kokoro is not answering"));
+  axios.get(KOKORO_URL, { timeout: 60_000, ...voiceAgent(KOKORO_URL) }).catch(() => console.error("Kokoro is not answering"));
 
 // The Kokoro service only voices the first part of a long text (about 27
 // seconds), so longer text is sent in pieces and the audio joined.
@@ -60,7 +61,7 @@ export async function generateSpeech(text: string): Promise<Buffer> {
     const response = await axios.post(
       `${KOKORO_URL}/tts`,
       { text: part },
-      { responseType: "arraybuffer" }
+      { responseType: "arraybuffer", ...voiceAgent(KOKORO_URL) }
     );
     wavs.push(Buffer.from(response.data));
   }

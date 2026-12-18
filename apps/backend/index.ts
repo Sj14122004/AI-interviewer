@@ -38,7 +38,7 @@ import {
 } from "./auth/google";
 import type { AuthRequest } from "./auth/middleware";
 import crypto from "crypto";
-import { Readable } from "stream";
+const MEDIA_PART_SIZE = 3 * 1024 * 1024;
 import { deleteReview, getReview, listReviews, ReviewError, saveReview } from "./reviews";
 import { getMedia, getMediaVersion, saveMedia } from "./media";
 import { generateEmbedding } from "./Embedding";
@@ -1127,12 +1127,17 @@ app.get("/api/v1/media/:name/:version", async (req, res) => {
     // A changed file gets a new version, and so a new address.
     res.setHeader("Content-Type", media.mimeType);
     res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
-    // Sent in pieces, because some hosts limit a single response to 4.5 MB.
+    // Sent in parts of 3 MB, because the host limits one response to 4.5 MB.
+    // The browser asks for each part and joins them.
     const file = Buffer.from(media.data);
-    const pieces = Array.from({ length: Math.ceil(file.length / 65536) }, (_, i) =>
-      file.subarray(i * 65536, (i + 1) * 65536)
-    );
-    return Readable.from(pieces).pipe(res);
+    const parts = Math.max(1, Math.ceil(file.length / MEDIA_PART_SIZE));
+    const part = Number(req.query.part ?? 0);
+    if (!Number.isInteger(part) || part < 0 || part >= parts) {
+      return res.status(404).json({ success: false, message: "File part not found." });
+    }
+    res.setHeader("X-Media-Parts", String(parts));
+    res.setHeader("Access-Control-Expose-Headers", "X-Media-Parts");
+    return res.end(file.subarray(part * MEDIA_PART_SIZE, (part + 1) * MEDIA_PART_SIZE));
   } catch (error) {
     console.error("Error reading a media file:", error);
     return res.status(500).json({ success: false, message: "The file couldn't load." });
