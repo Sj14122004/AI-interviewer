@@ -40,6 +40,31 @@ export async function getMediaVersion(name: string) {
   return media?.version;
 }
 
-export function getMedia(name: string, version: string) {
+// A version never changes, so each one is read from the database only once.
+// The browser asks for a large file in several parts, and reading the whole
+// video from the database for every part was slow.
+type Stored = Awaited<ReturnType<typeof readMedia>>;
+const kept = new Map<string, Promise<Stored>>();
+
+function readMedia(name: string, version: string) {
   return prisma.media.findFirst({ where: { name, version } });
+}
+
+export function getMedia(name: string, version: string) {
+  const key = `${name}/${version}`;
+  const saved = kept.get(key);
+  if (saved) return saved;
+
+  const media = readMedia(name, version).then(
+    (found) => {
+      if (!found) kept.delete(key);
+      return found;
+    },
+    (error) => {
+      kept.delete(key);
+      throw error;
+    }
+  );
+  kept.set(key, media);
+  return media;
 }
