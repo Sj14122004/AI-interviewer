@@ -7,9 +7,10 @@ export async function getGithubData(githubUrl: string) {
     .replace("http://github.com/", "")
     .replace(/\/$/, "");
 
-  const headers = {
-    Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
-  };
+  // Public profiles load without a token too, only fewer per hour.
+  const headers = process.env.GITHUB_TOKEN
+    ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` }
+    : {};
 
   const [profileRes, reposRes] = await Promise.all([
     axios.get(

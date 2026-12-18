@@ -1,6 +1,9 @@
 import axios from "axios";
 
-const KOKORO_URL = process.env.KOKORO_URL || "http://localhost:8880";
+const KOKORO_URL = (process.env.KOKORO_URL || "http://localhost:8880").replace(/\/$/, "");
+
+export const wakeKokoro = () =>
+  axios.get(KOKORO_URL, { timeout: 60_000 }).catch(() => console.error("Kokoro is not answering"));
 
 // The Kokoro service only voices the first part of a long text (about 27
 // seconds), so longer text is sent in pieces and the audio joined.

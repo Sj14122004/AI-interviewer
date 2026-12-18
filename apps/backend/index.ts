@@ -6,7 +6,7 @@ import { prisma } from "./db";
 import { preInterviewBody } from "./type";
 import { getGithubData } from "./github"; // adjust if your file name is different
 import { readPdf } from "./pdfReader";    // adjust if your file name is different
-import { transcribeAudio } from "./whisper";
+import { transcribeAudio, wakeWhisper } from "./whisper";
 import {
   hasClaudeKey,
   generateInterviewAnalytics,
@@ -26,7 +26,7 @@ import {
 } from "./codeRound";
 import { classifyAnswer } from "./answerIntent";
 import { isOpening, loadPastInterviews } from "./questionMemory";
-import { generateSpeech } from "./kokoro";
+import { generateSpeech, wakeKokoro } from "./kokoro";
 import { extractCandidateName } from "./resumeParser";
 import { registerUser, loginUser } from "./auth/auth";
 import { authenticate } from "./auth/middleware";
@@ -38,6 +38,7 @@ import {
 } from "./auth/google";
 import type { AuthRequest } from "./auth/middleware";
 import crypto from "crypto";
+import { Readable } from "stream";
 import { deleteReview, getReview, listReviews, ReviewError, saveReview } from "./reviews";
 import { getMedia, getMediaVersion, saveMedia } from "./media";
 import { generateEmbedding } from "./Embedding";
@@ -45,7 +46,8 @@ import { retrieveRelevantChunks } from "./Retrieval";
 const app = express();
 
 const upload = multer({
-  dest: "uploads/",
+  // Hosts often only allow writing to the temporary folder.
+  dest: process.env.UPLOAD_DIR || "uploads/",
 });
 
 
@@ -502,7 +504,9 @@ app.post("/api/v1/speak", authenticate, async (req, res) => {
   }
 });
 // Checked while the interview is being set up.
-app.get("/api/v1/interview/ready", authenticate, (req, res) => {
+app.get("/api/v1/interview/ready", authenticate, async (req, res) => {
+  // The voice services sleep when nobody uses them, so this wakes them up.
+  await Promise.all([wakeWhisper(), wakeKokoro()]);
   return res.json({ success: true, questions: hasClaudeKey() });
 });
 
@@ -1123,7 +1127,12 @@ app.get("/api/v1/media/:name/:version", async (req, res) => {
     // A changed file gets a new version, and so a new address.
     res.setHeader("Content-Type", media.mimeType);
     res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
-    return res.send(Buffer.from(media.data));
+    // Sent in pieces, because some hosts limit a single response to 4.5 MB.
+    const file = Buffer.from(media.data);
+    const pieces = Array.from({ length: Math.ceil(file.length / 65536) }, (_, i) =>
+      file.subarray(i * 65536, (i + 1) * 65536)
+    );
+    return Readable.from(pieces).pipe(res);
   } catch (error) {
     console.error("Error reading a media file:", error);
     return res.status(500).json({ success: false, message: "The file couldn't load." });
@@ -1176,8 +1185,10 @@ app.use((req, res) => {
   });
 });
 
-app.listen(3001, () => {
-  console.log("Server running on port 3001");
+const PORT = Number(process.env.PORT) || 3001;
+
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
 
   saveMedia().catch((error) =>
     console.error("The welcome and video could not be saved to the database:", error)
