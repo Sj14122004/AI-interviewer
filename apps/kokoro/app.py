@@ -1,14 +1,32 @@
-from fastapi import FastAPI
-from fastapi.responses import FileResponse
-from pydantic import BaseModel
-from kokoro import KPipeline
+import io
+import os
+
+import onnxruntime as ort
 import soundfile as sf
-import tempfile
+from fastapi import FastAPI
+from fastapi.responses import Response
+from kokoro_onnx import Kokoro
+from misaki import en, espeak
+from pydantic import BaseModel
+
+MODELS = os.environ.get("KOKORO_MODELS", "/models")
 
 app = FastAPI()
 
+# One thread per processor this service may use. More than that makes it slower.
+options = ort.SessionOptions()
+options.intra_op_num_threads = len(os.sched_getaffinity(0))
+
 # Load the model once when the server starts
-pipeline = KPipeline(lang_code="a")
+kokoro = Kokoro.from_session(
+    ort.InferenceSession(f"{MODELS}/kokoro.onnx", options, providers=["CPUExecutionProvider"]),
+    f"{MODELS}/voices.bin",
+)
+
+# Turns English text into sounds. Words it doesn't know go to eSpeak.
+to_sounds = en.G2P(
+    trf=False, british=False, fallback=espeak.EspeakFallback(british=False)
+)
 
 
 class TTSRequest(BaseModel):
@@ -16,29 +34,16 @@ class TTSRequest(BaseModel):
 
 
 @app.get("/")
-async def health():
-    return {
-        "success": True,
-        "message": "Kokoro TTS Service is running"
-    }
+def health():
+    return {"success": True, "message": "Kokoro TTS Service is running"}
 
 
 @app.post("/tts")
-async def tts(request: TTSRequest):
+def tts(request: TTSRequest):
+    sounds, _ = to_sounds(request.text)
+    audio, rate = kokoro.create(sounds, voice="af_heart", is_phonemes=True)
 
-    generator = pipeline(
-        request.text,
-        voice="af_heart"
-    )
+    wav = io.BytesIO()
+    sf.write(wav, audio, rate, format="WAV", subtype="PCM_16")
 
-    result = next(generator)
-
-    temp = tempfile.NamedTemporaryFile(delete=False, suffix=".wav")
-
-    sf.write(temp.name, result.audio, 24000)
-
-    return FileResponse(
-        temp.name,
-        media_type="audio/wav",
-        filename="speech.wav"
-    )
+    return Response(wav.getvalue(), media_type="audio/wav")

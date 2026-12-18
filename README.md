@@ -284,17 +284,18 @@ bun run dev
 
 Open http://localhost:3000. Run the backend tests with `bun test tests` in `apps/backend`.
 
-## Deploying the website
+## Deploying
 
-`apps/Frontend` deploys to Vercel with that folder as the root directory. The live site
-sends its backend calls to its own `/api` address. Once the backend is hosted, forward
-them by adding this as the first entry of `rewrites` in `apps/Frontend/vercel.json`:
+Everything deploys to one Vercel project, described in `vercel.json` at the project root:
 
-```
-{ "source": "/api/:path*", "destination": "https://your-backend-address/api/:path*" }
-```
+- `website`: the React app
+- `backend`: the API (`apps/backend/Dockerfile`), reachable at `/api`
+- `whisper` and `kokoro`: the voice services, private, reachable only from the backend
 
-The backend also needs PostgreSQL and the Whisper and Kokoro containers running.
+The database comes from Neon, added in the Vercel project under Storage, which sets
+`DATABASE_URL`. Database tables are updated during each build. In the project settings,
+add `JWT_SECRET`, `ANTHROPIC_API_KEY` and `PORT=8080`, and optionally `GOOGLE_CLIENT_ID`
+and `GITHUB_TOKEN`.
 
 ## Landing page
 
