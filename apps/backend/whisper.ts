@@ -1,11 +1,12 @@
 import axios from "axios";
+import { voiceAgent } from "./voiceAgent";
 import FormData from "form-data";
 import fs from "fs";
 
 const WHISPER_URL = (process.env.WHISPER_URL || "http://localhost:8000").replace(/\/$/, "");
 
 export const wakeWhisper = () =>
-  axios.get(WHISPER_URL, { timeout: 60_000 }).catch(() => console.error("Whisper is not answering"));
+  axios.get(WHISPER_URL, { timeout: 60_000, ...voiceAgent(WHISPER_URL) }).catch(() => console.error("Whisper is not answering"));
 
 export async function transcribeAudio(filePath: string) {
   const formData = new FormData();
@@ -17,6 +18,7 @@ export async function transcribeAudio(filePath: string) {
     formData,
     {
       headers: formData.getHeaders(),
+      ...voiceAgent(WHISPER_URL),
     }
   );
 

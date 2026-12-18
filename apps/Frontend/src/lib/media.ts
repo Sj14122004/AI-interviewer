@@ -8,6 +8,26 @@ export type MediaName =
 
 const loading = new Map<MediaName, Promise<string>>();
 
+// The server sends a large file in parts, because the host limits the size
+// of one response. The first part says how many there are.
+async function download(url: string, name: MediaName) {
+  const getPart = async (part: number) => {
+    const response = await fetch(`${url}?part=${part}`);
+    if (!response.ok) throw new Error(`${name} couldn't load.`);
+    return response;
+  };
+
+  const first = await getPart(0);
+  const count = Number(first.headers.get("X-Media-Parts")) || 1;
+  const rest = await Promise.all(
+    Array.from({ length: count - 1 }, (_, i) => getPart(i + 1).then((r) => r.blob()))
+  );
+  const type = first.headers.get("Content-Type") ?? "";
+  const blob = new Blob([await first.blob(), ...rest], { type });
+
+  return new Response(blob, { headers: { "Content-Type": type } });
+}
+
 // Each file comes from the database once and is then kept in the browser's
 // cache, so later visits only ask the server whether it has changed.
 async function load(name: MediaName) {
@@ -28,8 +48,7 @@ async function load(name: MediaName) {
   let response = await cache?.match(url);
 
   if (!response) {
-    response = await fetch(url);
-    if (!response.ok) throw new Error(`${name} couldn't load.`);
+    response = await download(url, name);
 
     if (cache) {
       for (const old of await cache.keys()) await cache.delete(old);
