@@ -9,3 +9,4 @@ numpy
 spacy==3.8.18
 num2words==0.5.14
 regex==2026.12.10
+addict==2.4.0
