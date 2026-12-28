@@ -1,5 +1,5 @@
 import { FileText } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { apiJson } from "@/lib/api";
@@ -7,14 +7,23 @@ import { STAGES } from "@/lib/stages";
 import SettingUp from "./SettingUp";
 import interviewer from "../assets/interviewer.webp";
 
+// A profile link or a bare username. GitHub usernames are letters, digits
+// and single hyphens, up to 39 characters.
+const GITHUB_PATTERN = String.raw`\s*(https?://(www\.)?github\.com/)?[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}/?\s*`;
+const MAX_RESUME_MB = 5;
+
 export function Form() {
   const [github, setGithub] = useState("");
   const [loading, setLoading] = useState(false);
   const [resume, setResume] = useState<File | null>(null);
   const navigate = useNavigate();
+  // Blocks a second submit that arrives before the setup screen is drawn.
+  const sending = useRef(false);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
+    if (sending.current) return;
+    sending.current = true;
     setLoading(true);
 
     // Browsers only allow full screen directly after a click, so ask now.
@@ -37,7 +46,23 @@ export function Form() {
           : message
       );
       setLoading(false);
+      sending.current = false;
     }
+  }
+
+  // Checked here so a wrong file is caught before anything is uploaded.
+  // The server checks it again.
+  function chooseResume(file: File | undefined) {
+    if (!file) return;
+    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+      toast.error("Choose a PDF file for your resume.");
+      return;
+    }
+    if (file.size > MAX_RESUME_MB * 1024 * 1024) {
+      toast.error(`Choose a resume smaller than ${MAX_RESUME_MB} MB.`);
+      return;
+    }
+    setResume(file);
   }
 
   if (loading) {
@@ -70,6 +95,9 @@ export function Form() {
               placeholder="https://github.com/username"
               value={github}
               onChange={(e) => setGithub(e.target.value)}
+              pattern={GITHUB_PATTERN}
+              title="A GitHub profile link, such as https://github.com/username, or just the username"
+              maxLength={200}
               required
             />
           </label>
@@ -80,8 +108,8 @@ export function Form() {
             <span>{resume ? "Click to pick a different file" : "PDF, optional but recommended"}</span>
             <input
               type="file"
-              accept=".pdf"
-              onChange={(e) => e.target.files?.[0] && setResume(e.target.files[0])}
+              accept=".pdf,application/pdf"
+              onChange={(e) => chooseResume(e.target.files?.[0])}
             />
           </label>
 

@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { apiJson } from "@/lib/api";
 import CodeRoundReport, { type CodeRoundData } from "./CodeRoundReport";
 import ScoreReport, { type AnalyticsData } from "./ScoreReport";
+import { ReportSkeleton } from "./Skeleton";
 
 export default function AnalyticsDetail() {
   const { id } = useParams();
@@ -22,8 +23,13 @@ export default function AnalyticsDetail() {
   return (
     <div className="page">
       <Link to="/analytics" className="back">Back to analytics</Link>
-      {error && <p className="card empty" role="alert">{error}</p>}
-      {!analytics && !error && <p className="empty">Loading this interview...</p>}
+      {error && (
+        <>
+          <h1 className="sr-only">Interview report</h1>
+          <p className="card empty" role="alert">{error}</p>
+        </>
+      )}
+      {!analytics && !error && <ReportSkeleton label="Loading this interview..." />}
       {analytics && (
         <>
           <header className="page-head">

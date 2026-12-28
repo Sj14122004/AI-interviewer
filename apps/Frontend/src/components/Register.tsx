@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { postJson } from "@/lib/api";
 import { useSignIn, type LoginState } from "@/lib/session";
@@ -14,9 +14,13 @@ export default function Register() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  // Blocks a second submit that arrives before the button is disabled.
+  const sending = useRef(false);
 
   async function handleRegister(event: FormEvent) {
     event.preventDefault();
+    if (sending.current) return;
+    sending.current = true;
     setError("");
     setLoading(true);
 
@@ -26,6 +30,7 @@ export default function Register() {
     } catch (err) {
       setError((err as Error).message);
       setLoading(false);
+      sending.current = false;
     }
   }
 
@@ -35,15 +40,16 @@ export default function Register() {
       <form onSubmit={handleRegister}>
         <label>
           Name
-          <input type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />
+          <input type="text" autoComplete="name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} required />
         </label>
         <label>
           Email
-          <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <input type="email" autoComplete="email" maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} required />
         </label>
         <label>
           Password
-          <input type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <input type="password" autoComplete="new-password" minLength={8} maxLength={128} aria-describedby="password-rule" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <span id="password-rule" className="sr-only">At least 8 characters.</span>
         </label>
         {error && <p className="form-error" role="alert">{error}</p>}
         <button type="submit" className="btn" disabled={loading}>{loading ? "Creating account..." : "Create account"}</button>

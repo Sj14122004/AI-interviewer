@@ -7,11 +7,13 @@ import {
   Routes,
   Route,
   BrowserRouter,
+  useLocation,
 } from "react-router-dom";
 
 import { Toaster } from "sonner";
 
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
+import ErrorBoundary from "./components/ErrorBoundary";
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Landing from "./components/Landing";
@@ -30,6 +32,17 @@ const ConversationHistory = lazy(() => import("./components/ConversationHistory"
 const ConversationDetail = lazy(() => import("./components/ConversationDetail"));
 const Login = lazy(() => import("./components/Login"));
 const Register = lazy(() => import("./components/Register"));
+const NotFound = lazy(() => import("./components/NotFound"));
+
+// A new page opens at its top, as it would on any other website. Links to a
+// section of a page, such as /#how, are left to scroll there.
+function ScrollToTop() {
+  const { pathname, hash } = useLocation();
+  useEffect(() => {
+    if (!hash) window.scrollTo(0, 0);
+  }, [pathname, hash]);
+  return null;
+}
 
 import { loadMedia } from "@/lib/media";
 
@@ -60,6 +73,7 @@ function AppRoutes() {
       <Route element={<Layout />}>
         <Route path="/faq" element={<Faq />} />
         <Route path="/contact" element={<Contact />} />
+        <Route path="*" element={<NotFound />} />
       </Route>
 
       <Route element={<ProtectedRoute />}>
@@ -120,10 +134,13 @@ function AppRoutes() {
 export function App() {
   return (
     <BrowserRouter>
-      {/* Nothing is drawn for the moment a page's file takes to arrive. */}
-      <Suspense fallback={null}>
-        <AppRoutes />
-      </Suspense>
+      <ScrollToTop />
+      <ErrorBoundary>
+        {/* Nothing is drawn for the moment a page's file takes to arrive. */}
+        <Suspense fallback={null}>
+          <AppRoutes />
+        </Suspense>
+      </ErrorBoundary>
       <Toaster richColors position="top-center" />
     </BrowserRouter>
   );

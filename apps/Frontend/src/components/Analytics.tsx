@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { usePages } from "@/lib/usePages";
 import type { AnalyticsData } from "./ScoreReport";
 import ScoreRing from "./ScoreRing";
+import { ScoreRowSkeleton } from "./Skeleton";
 
 export default function Analytics() {
   const { items: analytics, loading, error, hasMore, loadingMore, more } = usePages<AnalyticsData>(
@@ -16,7 +17,7 @@ export default function Analytics() {
         <p>Scores from every interview you have finished.</p>
       </header>
 
-      {loading && <p className="empty">Loading your scores...</p>}
+      {loading && <ScoreRowSkeleton label="Loading your scores..." />}
       {error && <p className="card empty" role="alert">{error}</p>}
 
       {!loading && !error && analytics.length === 0 && (

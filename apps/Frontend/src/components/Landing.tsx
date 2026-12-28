@@ -44,6 +44,7 @@ export default function Landing() {
     <div className="landing">
       <TopNav onWatch={watch} />
 
+      <main>
       <section className="hero">
         <HeroRobot scene={scene} speech={speech} talking={talking && !speech} />
         {speech && (
@@ -134,6 +135,7 @@ export default function Landing() {
       </section>
 
       <Reviews />
+      </main>
       <Footer />
 
       <DemoPlayer

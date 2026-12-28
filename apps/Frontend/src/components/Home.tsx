@@ -5,6 +5,7 @@ import { userName } from "@/lib/session";
 import ScoreChart from "./ScoreChart";
 import type { AnalyticsData } from "./ScoreReport";
 import ScoreRing from "./ScoreRing";
+import { HomeSkeleton } from "./Skeleton";
 
 type Scored = { id: string; createdAt: string; analytics: AnalyticsData };
 
@@ -58,7 +59,7 @@ export default function Home() {
         <Link to="/interview" className="btn">Start interview</Link>
       </header>
 
-      {loading && <p className="empty">Loading your interviews...</p>}
+      {loading && <HomeSkeleton label="Loading your interviews..." />}
       {error && <p className="card empty" role="alert">{error}</p>}
 
       {!loading && !error && !latest && (

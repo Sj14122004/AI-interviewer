@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { apiJson } from "@/lib/api";
+import { ChatSkeleton } from "./Skeleton";
 
 type Message = {
   id: string;
@@ -28,7 +29,7 @@ export default function ConversationDetail() {
         <h1>Conversation</h1>
       </header>
 
-      {loading && <p className="empty">Loading the conversation...</p>}
+      {loading && <ChatSkeleton label="Loading the conversation..." />}
       {error && <p className="card empty" role="alert">{error}</p>}
       {!loading && !error && messages.length === 0 && (
         <p className="card empty">This interview ended before the first question.</p>

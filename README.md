@@ -313,3 +313,13 @@ sent to Claude with every question, so it controls the style, topics and difficu
 
 The interviewer also learns from each candidate's history: it avoids questions from
 their last five interviews and practises the weak areas found in their last three.
+
+## Author
+
+**Shivam Joshi**, who designed and built AI Interviewer.
+
+- GitHub: [github.com/Sj14122004](https://github.com/Sj14122004)
+- LinkedIn: [linkedin.com/in/shivam-joshi-35a657401](https://www.linkedin.com/in/shivam-joshi-35a657401/)
+- Email: [joshishivam2004@gmail.com](mailto:joshishivam2004@gmail.com)
+
+Questions, bugs and ideas are welcome by email or as a GitHub issue.

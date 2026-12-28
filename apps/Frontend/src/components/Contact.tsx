@@ -15,6 +15,7 @@ export default function Contact() {
         </p>
       </div>
 
+      <h2 className="sr-only">Ways to reach us</h2>
       <div className="contact-grid">
         <div className="card contact-card">
           <Mail size={22} />

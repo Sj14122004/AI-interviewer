@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useLocation } from "react-router-dom";
 import { postJson } from "@/lib/api";
 import { useSignIn, type LoginState } from "@/lib/session";
@@ -13,9 +13,13 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  // Blocks a second submit that arrives before the button is disabled.
+  const sending = useRef(false);
 
   async function handleLogin(event: FormEvent) {
     event.preventDefault();
+    if (sending.current) return;
+    sending.current = true;
     setError("");
     setLoading(true);
 
@@ -24,6 +28,7 @@ export default function Login() {
     } catch (err) {
       setError((err as Error).message);
       setLoading(false);
+      sending.current = false;
     }
   }
 
@@ -37,11 +42,11 @@ export default function Login() {
       <form onSubmit={handleLogin}>
         <label>
           Email
-          <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} readOnly={!!google} required />
+          <input type="email" autoComplete="email" maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} readOnly={!!google} required />
         </label>
         <label>
           Password
-          <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <input type="password" autoComplete="current-password" maxLength={128} value={password} onChange={(e) => setPassword(e.target.value)} required />
         </label>
         {error && <p className="form-error" role="alert">{error}</p>}
         <button type="submit" className="btn" disabled={loading}>

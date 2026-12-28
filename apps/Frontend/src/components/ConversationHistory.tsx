@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { usePages } from "@/lib/usePages";
+import { HistorySkeleton } from "./Skeleton";
 
 type Interview = {
   id: string;
@@ -24,7 +25,7 @@ export default function ConversationHistory() {
         <p>Read back every question and answer.</p>
       </header>
 
-      {loading && <p className="empty">Loading your interviews...</p>}
+      {loading && <HistorySkeleton label="Loading your interviews..." />}
       {error && <p className="card empty" role="alert">{error}</p>}
 
       {!loading && !error && interviews.length === 0 && (

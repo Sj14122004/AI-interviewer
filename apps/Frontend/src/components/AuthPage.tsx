@@ -14,7 +14,7 @@ export default function AuthPage({ title, intro, children }: AuthPageProps) {
 
   return (
     <div className="auth">
-      <div className="auth-form">
+      <main className="auth-form">
         <Link to="/" className="brand">AI Interviewer</Link>
         <nav className="auth-switch" aria-label="Account">
           <NavLink to="/login" state={{ from }} replace>Log in</NavLink>
@@ -23,7 +23,7 @@ export default function AuthPage({ title, intro, children }: AuthPageProps) {
         <h1>{title}</h1>
         <p>{intro}</p>
         {children}
-      </div>
+      </main>
       <RobotFace speech={null} />
     </div>
   );

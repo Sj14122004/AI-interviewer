@@ -19,19 +19,26 @@ export default function ReviewForm() {
     }, () => {});
   }, []);
 
+  // The form shows the result straight away, and goes back to how it was if
+  // the server refuses.
   async function send(method: "PUT" | "DELETE") {
+    if (busy) return;
+    const before = { rating, text, saved };
     setBusy(true);
     setError("");
+    setSaved(method === "PUT");
+    if (method === "DELETE") { setRating(0); setText(""); }
     try {
       await apiFetch("/reviews/mine", {
         method,
         headers: { "Content-Type": "application/json" },
         body: method === "PUT" ? JSON.stringify({ rating, text }) : undefined,
       });
-      setSaved(method === "PUT");
-      if (method === "DELETE") { setRating(0); setText(""); }
       toast.success(method === "PUT" ? "Review posted" : "Review deleted");
     } catch (err) {
+      setRating(before.rating);
+      setText(before.text);
+      setSaved(before.saved);
       setError((err as Error).message);
     } finally {
       setBusy(false);

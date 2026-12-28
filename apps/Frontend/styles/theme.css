@@ -304,3 +304,10 @@ input::placeholder { color: #75837c; opacity: 1; }
 .code-report dd { min-width: 0; overflow-wrap: anywhere; font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
 .code-report a { justify-self: start; color: var(--green); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 @media (max-width: 860px) { .code-report dl { grid-template-columns: 1fr; } }
+
+/* Loading placeholders, drawn in the page's own card and line colours */
+.skeleton { display: inline-block; max-width: 100%; border-radius: 6px; background: var(--line); color: transparent; animation: skeleton-pulse 1.4s ease-in-out infinite; }
+.skeleton-ring { border-radius: 50%; border: 6px solid #eef2f0; animation: skeleton-pulse 1.4s ease-in-out infinite; }
+.skeleton-card { animation: skeleton-pulse 1.4s ease-in-out infinite; }
+.chat > .skeleton-bubble { width: 60%; background: #fff; border: 1px solid var(--line); color: transparent; }
+@keyframes skeleton-pulse { 50% { opacity: 0.55; } }
