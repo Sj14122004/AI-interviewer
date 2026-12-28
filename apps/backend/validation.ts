@@ -62,6 +62,10 @@ export const schemas = {
     interviewId,
     line: z.coerce.number().int().min(1).max(500).optional().catch(undefined),
   }),
+  clientError: z.object({
+    detail: z.string().trim().min(1).max(1000),
+    page: z.string().max(200).regex(/^\/[^\s]*$/, "Page must be a path."),
+  }),
   speak: z.object({ text: z.string().trim().min(1, "Text is required").max(5000) }),
 };
 

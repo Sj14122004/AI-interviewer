@@ -1,0 +1,77 @@
+# Runs on every push and pull request: type checks, unit tests, integration
+# tests against a throwaway Postgres, the website build, a check that the
+# database migrations match the schema, and a dependency audit.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: interviewer
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # Only the throwaway database above. Never a real one.
+      DATABASE_URL: postgresql://test:test@localhost:5432/interviewer
+      TEST_DATABASE_URL: postgresql://test:test@localhost:5432/interviewer
+      JWT_SECRET: ci-only-not-a-real-secret
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+
+      - name: Install packages
+        run: bun install --frozen-lockfile
+
+      - name: Apply migrations to the test database
+        working-directory: apps/backend
+        run: bunx prisma migrate deploy
+
+      - name: Migrations match the schema
+        working-directory: apps/backend
+        run: bunx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+
+      - name: Backend type check
+        working-directory: apps/backend
+        run: bunx tsc --noEmit -p .
+
+      - name: Backend tests (unit and integration)
+        working-directory: apps/backend
+        run: bun test
+
+      - name: Website type check
+        working-directory: apps/Frontend
+        run: bunx tsc --noEmit -p .
+
+      - name: Website build
+        working-directory: apps/Frontend
+        run: bun run build
+
+      - name: No critical vulnerabilities in what the site runs
+        run: bun audit --production --audit-level=critical
+
+      - name: Full dependency report (for review, doesn't fail the build)
+        run: bun audit || true

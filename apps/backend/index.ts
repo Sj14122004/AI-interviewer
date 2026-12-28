@@ -45,8 +45,11 @@ import { corsOptions, LockedError, rateLimit, sameOriginOnly, securityHeaders } 
 import { body, MEDIA_NAME, schemas } from "./validation";
 import { log } from "./logger";
 import { ServiceDownError } from "./breaker";
-import { startJobs } from "./jobs";
 import { idempotent } from "./idempotency";
+import { accessLog, live, markShuttingDown, metrics, ready, requestId } from "./observability";
+import { captureClientError, flushErrors, startErrorTracking } from "./errorTracking";
+import { startJobs, stopJobs } from "./jobs";
+import { redisClient } from "./cache";
 import fs from "fs/promises";
 import {
   connectGoogle,
@@ -71,6 +74,8 @@ app.set(
   process.env.TRUST_PROXY === "vercel" ? true : Number(process.env.TRUST_PROXY) || false
 );
 app.disable("x-powered-by");
+app.use(requestId);
+app.use(accessLog);
 
 // Hosts often only allow writing to the temporary folder.
 const UPLOAD_DIR = process.env.UPLOAD_DIR || "uploads/";
@@ -169,6 +174,20 @@ app.use(sameOriginOnly);
 // Generous for people, low enough to slow down scripts.
 app.use("/api", rateLimit({ name: "api", max: 300, seconds: 60 }));
 
+// Health checks for the host and uptime monitors, and latency figures.
+app.get("/api/v1/health", live);
+app.get("/api/v1/health/ready", ready);
+app.get("/api/v1/metrics", metrics);
+
+// Errors from visitors' browsers, so problems on the website are seen too.
+const clientErrorLimit = rateLimit({ name: "client-errors", max: 20, seconds: 60 });
+app.post("/api/v1/client-errors", clientErrorLimit, body(schemas.clientError), (req, res) => {
+  const { detail, page } = req.body;
+  log.warn("browser error", { page, error: detail });
+  captureClientError(detail, page);
+  return res.status(204).end();
+});
+
 // Sign-in forms: few per minute from one address.
 const authLimit = rateLimit({ name: "auth", max: 10, seconds: 60 });
 // Routes that call paid or slow services, counted per account.
@@ -207,8 +226,6 @@ if (req.file) {
   
     candidateName =
       extractCandidateName(resumeText);
-        
-      console.log(candidateName);
    
 }
 
@@ -331,8 +348,6 @@ app.post(
         });
       }
 
-      console.log("Interview ID:", interviewId);
-
       // 3. Find interview
       const interview = await prisma.interview.findFirst({
         where: {
@@ -361,8 +376,6 @@ app.post(
       const transcript = await transcribeAudio(req.file.path);
       const stage = interview.stage ?? "Introduction";
       const previousQuestion = interview.previousQuestion ?? "";
-
-      console.log("TRANSCRIPT:", transcript.text);
 
       // The code stays on screen for as long as its round lasts.
       const codeRound = stage === CODE_STAGE ? await prepareCodeRound(interview) : null;
@@ -529,8 +542,7 @@ app.post(
       });
 
     } catch (error) {
-  console.error(" TRANSCRIPTION ERROR ");
-  console.error(error);
+  log.error("transcription failed", { error });
 
   // Recording again can't fix a missing key, so the interviewer says so.
   const status = (error as { status?: number }).status;
@@ -550,12 +562,8 @@ app.post(
 );
 app.post("/api/v1/speak", authenticate, voiceLimit, body(schemas.speak), async (req, res) => {
   try {
-    console.log(" SPEAK ");
-    console.log("BODY:", req.body);
 
     const { text } = req.body;
-
-    console.log("TEXT:", text);
 
     if (!text) {
       return res.status(400).json({
@@ -570,18 +578,14 @@ app.post("/api/v1/speak", authenticate, voiceLimit, body(schemas.speak), async (
       .replace(/\s+/g, " ")
       .trim();
 
-    console.log("CLEANED TEXT:", cleanedText);
-
     const audio = await generateSpeech(cleanedText);
-
-    console.log("AUDIO GENERATED:", !!audio);
 
     res.setHeader("Content-Type", "audio/wav");
 
     return res.send(audio);
 
   } catch (error) {
-    console.error("SPEAK ERROR:", error);
+    log.error("speak failed", { error: error });
 
     return res.status(error instanceof ServiceDownError ? 503 : 500).json({
       success: false,
@@ -601,8 +605,6 @@ app.post(
   authenticate,
   body(schemas.interview),
   async (req: AuthRequest, res) => {
-    console.log("🔥 START ROUTE HIT");
-    console.log("BODY:", req.body);
 
     try {
       const { interviewId } = req.body || {};
@@ -617,19 +619,12 @@ app.post(
       
       // FIND INTERVIEW
 
-      console.log("🔥 Finding interview...");
-
       const interview = await prisma.interview.findFirst({
         where: {
           id: interviewId,
           userId: req.userId,
         },
       });
-
-      console.log(
-        "🔥 Interview found:",
-        !!interview
-      );
 
       if (!interview) {
         return res.status(404).json({
@@ -663,7 +658,7 @@ app.post(
       }
 
       // Takes a while, so it runs during the first stages. It handles its own errors.
-      prepareCodeRound(interview).catch(console.error);
+      prepareCodeRound(interview).catch((error) => log.error("code round failed", { error }));
 
       const question = `Hello ${
         interview.candidateName || "there"
@@ -688,10 +683,6 @@ app.post(
         }),
       ]);
 
-      console.log(
-        "🔥 START ROUTE SUCCESS"
-      );
-
       return res.json({
         success: true,
         question,
@@ -699,10 +690,7 @@ app.post(
         finished: false,
       });
     } catch (err) {
-      console.error(
-        "🔥 START INTERVIEW ERROR:",
-        err
-      );
+      log.error("start interview failed", { error: err });
 
       return res.status(500).json({
         success: false,
@@ -719,8 +707,6 @@ app.post(
   authenticate,
   body(schemas.stop),
   async (req: AuthRequest, res) => {
-    console.log("STOP endpoint called");
-    console.log(req.body);
 
     try {
       const { interviewId, duration } = req.body || {};
@@ -821,14 +807,11 @@ app.post(
       let analytics;
 
 try {
-  console.log("🔥 Generating analytics...");
 
   analytics = await generateInterviewAnalytics(conversation);
-
-  console.log("🔥 Analytics generated:", analytics);
 } catch (analyticsError) {
   // Never store made-up scores. The result page offers a retry.
-  console.error("ANALYTICS GENERATION ERROR:", analyticsError);
+  log.error("analytics generation failed", { error: analyticsError });
 
   return res.json({
     success: true,
@@ -878,7 +861,7 @@ try {
       message: "Interview stopped successfully.",
     });
     } catch (err) {
-      console.error("Stop interview error:", err);
+      log.error("stop interview failed", { error: err });
 
       return res.status(500).json({
         success: false,
@@ -952,7 +935,7 @@ return res.json({
   date,
 });
     } catch (error) {
-      console.error("Error fetching analytics:", error);
+      log.error("error fetching analytics", { error: error });
 
       return res.status(500).json({
         success: false,
@@ -1000,7 +983,7 @@ app.get(
         nextCursor,
       });
     } catch (error) {
-      console.error("Error fetching all analytics:", error);
+      log.error("error fetching all analytics", { error: error });
 
       return res.status(500).json({
         success: false,
@@ -1040,7 +1023,7 @@ app.get(
 
       return res.json({ success: true, interviews, unscored });
     } catch (error) {
-      console.error("Error fetching scores:", error);
+      log.error("error fetching scores", { error: error });
       return res.status(500).json({ success: false, message: "Your scores couldn't load." });
     }
   }
@@ -1092,7 +1075,7 @@ app.get(
         messages,
       });
     } catch (error) {
-      console.error("Error fetching conversation:", error);
+      log.error("error fetching conversation", { error: error });
 
       return res.status(500).json({
         success: false,
@@ -1130,7 +1113,7 @@ app.get(
         nextCursor,
       });
     } catch (error) {
-      console.error("Error fetching interview history:", error);
+      log.error("error fetching interview history", { error: error });
 
       return res.status(500).json({
         success: false,
@@ -1244,7 +1227,7 @@ app.get("/api/v1/reviews", async (req, res) => {
   try {
     return res.json({ success: true, ...(await listReviews()) });
   } catch (error) {
-    console.error("Error reading reviews:", error);
+    log.error("error reading reviews", { error: error });
     return res.status(500).json({ success: false, message: "Reviews couldn't load." });
   }
 });
@@ -1253,7 +1236,7 @@ app.get("/api/v1/reviews/mine", authenticate, async (req: AuthRequest, res) => {
   try {
     return res.json({ success: true, review: await getReview(req.userId!) });
   } catch (error) {
-    console.error("Error reading a review:", error);
+    log.error("error reading a review", { error: error });
     return res.status(500).json({ success: false, message: "Your review couldn't load." });
   }
 });
@@ -1266,7 +1249,7 @@ app.put("/api/v1/reviews/mine", authenticate, async (req: AuthRequest, res) => {
     if (error instanceof ReviewError) {
       return res.status(400).json({ success: false, message: error.message });
     }
-    console.error("Error saving a review:", error);
+    log.error("error saving a review", { error: error });
     return res.status(500).json({ success: false, message: "Your review wasn't saved. Try again." });
   }
 });
@@ -1276,7 +1259,7 @@ app.delete("/api/v1/reviews/mine", authenticate, async (req: AuthRequest, res) =
     await deleteReview(req.userId!);
     return res.json({ success: true });
   } catch (error) {
-    console.error("Error deleting a review:", error);
+    log.error("error deleting a review", { error: error });
     return res.status(500).json({ success: false, message: "Your review wasn't deleted. Try again." });
   }
 });
@@ -1294,7 +1277,7 @@ app.get("/api/v1/media/:name", async (req, res) => {
     }
     return res.json({ success: true, version });
   } catch (error) {
-    console.error("Error reading a media version:", error);
+    log.error("error reading a media version", { error: error });
     return res.status(500).json({ success: false, message: "The file couldn't load." });
   }
 });
@@ -1324,7 +1307,7 @@ app.get("/api/v1/media/:name/:version", async (req, res) => {
     res.setHeader("Access-Control-Expose-Headers", "X-Media-Parts");
     return res.end(file.subarray(part * MEDIA_PART_SIZE, (part + 1) * MEDIA_PART_SIZE));
   } catch (error) {
-    console.error("Error reading a media file:", error);
+    log.error("error reading a media file", { error: error });
     return res.status(500).json({ success: false, message: "The file couldn't load." });
   }
 });
@@ -1392,17 +1375,56 @@ app.use((error: any, req: express.Request, res: express.Response, next: express.
 
 const PORT = Number(process.env.PORT) || 3001;
 
-app.listen(PORT, () => {
-  startJobs();
-  console.log(`Server running on port ${PORT}`);
+// Started only when this file is run, not when tests import the app.
+if (import.meta.main) {
+  startErrorTracking();
 
-  saveMedia().catch((error) =>
-    console.error("The welcome and video could not be saved to the database:", error)
-  );
+  const server = app.listen(PORT, () => {
+    startJobs();
+    log.info("server started", { port: PORT });
 
-  if (!hasClaudeKey()) {
-    console.warn(
-      "ANTHROPIC_API_KEY is not set in apps/backend/.env. Interview questions and evaluations need it."
+    saveMedia().catch((error) =>
+      log.error("welcome audio and video could not be saved to the database", { error })
     );
-  }
-});
+
+    if (!hasClaudeKey()) {
+      log.warn(
+        "ANTHROPIC_API_KEY is not set in apps/backend/.env. Interview questions and evaluations need it."
+      );
+    }
+  });
+
+  // Interview scoring can take a few minutes; anything longer is stuck.
+  server.requestTimeout = 5 * 60 * 1000;
+  server.headersTimeout = 60 * 1000;
+  server.keepAliveTimeout = 65 * 1000;
+
+  // On a deploy or scale-down the host sends SIGTERM. The server stops
+  // taking new requests, lets running ones finish, finishes the current job,
+  // and closes the database pool. After 25 seconds it exits anyway.
+  let closing = false;
+  const shutdown = async (signal: string) => {
+    if (closing) return;
+    closing = true;
+    markShuttingDown();
+    log.info("shutting down", { signal });
+    setTimeout(() => {
+      log.warn("shutdown took too long, exiting");
+      process.exit(1);
+    }, 25_000).unref();
+
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await stopJobs();
+    await prisma.$disconnect().catch(() => {});
+    redisClient?.close();
+    await flushErrors();
+    log.info("shut down cleanly");
+    process.exit(0);
+  };
+  process.on("SIGTERM", () => void shutdown("SIGTERM"));
+  process.on("SIGINT", () => void shutdown("SIGINT"));
+
+  process.on("unhandledRejection", (error) => log.error("unhandled promise rejection", { error }));
+}
+
+export { app };

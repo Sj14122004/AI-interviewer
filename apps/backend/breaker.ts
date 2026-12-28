@@ -75,3 +75,20 @@ export function openBreakers() {
   const now = Date.now();
   return [...breakers].filter(([, s]) => s.openUntil > now).map(([name]) => name);
 }
+
+// Tries a call again after a short wait when the failure looks brief, such
+// as a dropped connection or a 502. Use only for calls that are safe to
+// repeat. Wrapped inside a breaker, all tries count as one call.
+export async function retry<T>(call: () => Promise<T>, { tries = 2, waitMs = 1_000 } = {}): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await call();
+    } catch (error) {
+      // A timeout already waited long enough; trying again would double it.
+      const code = (error as { code?: string })?.code;
+      const timedOut = code === "ECONNABORTED" || code === "ETIMEDOUT" || (error as Error)?.name === "TimeoutError";
+      if (attempt >= tries || timedOut || !isOutage(error)) throw error;
+      await new Promise((resolve) => setTimeout(resolve, waitMs * attempt));
+    }
+  }
+}

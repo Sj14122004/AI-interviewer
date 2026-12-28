@@ -1,13 +1,14 @@
 import axios from "axios";
 import { voiceAgent } from "./voiceAgent";
-import { breaker } from "./breaker";
+import { breaker, retry } from "./breaker";
+import { log } from "./logger";
 
 const kokoro = breaker("kokoro", { label: "The interviewer's voice" });
 
 const KOKORO_URL = (process.env.KOKORO_URL || "http://localhost:8880").replace(/\/$/, "");
 
 export const wakeKokoro = () =>
-  axios.get(KOKORO_URL, { timeout: 60_000, ...voiceAgent(KOKORO_URL) }).catch(() => console.error("Kokoro is not answering"));
+  axios.get(KOKORO_URL, { timeout: 60_000, ...voiceAgent(KOKORO_URL) }).catch((error) => log.warn("kokoro is not answering", { error }));
 
 // The Kokoro service only voices the first part of a long text (about 27
 // seconds), so longer text is sent in pieces and the audio joined.
@@ -62,11 +63,11 @@ export async function generateSpeech(text: string): Promise<Buffer> {
 
   for (const part of splitForSpeech(text)) {
     const response = await kokoro(() =>
-      axios.post(
+      retry(() => axios.post(
         `${KOKORO_URL}/tts`,
         { text: part },
         { responseType: "arraybuffer", timeout: 90_000, ...voiceAgent(KOKORO_URL) }
-      )
+      ))
     );
     wavs.push(Buffer.from(response.data));
   }

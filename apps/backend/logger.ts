@@ -31,7 +31,19 @@ function clean(value: unknown, depth = 0): unknown {
   );
 }
 
+// Error tracking (see errorTracking.ts) listens here.
+type ErrorListener = (msg: string, fields: Fields) => void;
+let onError: ErrorListener | undefined;
+export const setErrorListener = (listener: ErrorListener) => {
+  onError = listener;
+};
+
 function write(level: Level, msg: string, fields: Fields = {}) {
+  if (level === "error" && onError) {
+    try {
+      onError(msg, fields);
+    } catch {}
+  }
   if (LEVELS.indexOf(level) < minimum) return;
   const line = JSON.stringify({
     time: new Date().toISOString(),

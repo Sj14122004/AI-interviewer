@@ -1,0 +1,93 @@
+# Deploys to Vercel after CI passes on main, checks the new deployment, and
+# rolls back to the previous one if the check fails.
+#
+# Needs three repository secrets (Settings > Secrets and variables > Actions):
+#   VERCEL_TOKEN       a token from vercel.com/account/tokens
+#   VERCEL_ORG_ID      the team ID
+#   VERCEL_PROJECT_ID  the project ID
+# Without them this workflow does nothing.
+#
+# A deploy runs the database migrations (see vercel.json's buildCommand), so
+# merging to main changes the live database.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+    steps:
+      - name: Check that deploy secrets are set
+        id: ready
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "Vercel secrets are not set; skipping the deploy."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.ready.outputs.go == 'true'
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Install the Vercel CLI
+        if: steps.ready.outputs.go == 'true'
+        run: npm install --global vercel@latest
+
+      - name: Remember the current production deployment
+        if: steps.ready.outputs.go == 'true'
+        id: previous
+        run: |
+          url=$(vercel ls --prod --token "$VERCEL_TOKEN" 2>/dev/null | grep -o 'https://[^ ]*' | head -1 || true)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Current production: ${url:-none found}"
+
+      - name: Deploy to production
+        if: steps.ready.outputs.go == 'true'
+        id: deploy
+        run: |
+          url=$(vercel deploy --prod --yes --token "$VERCEL_TOKEN")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Deployed: $url"
+
+      - name: Check the new deployment
+        if: steps.ready.outputs.go == 'true'
+        id: smoke
+        run: |
+          base="${{ steps.deploy.outputs.url }}"
+          for i in $(seq 1 20); do
+            if curl -fsS --max-time 20 "$base/api/v1/health/ready" | grep -q '"status":"ok"' \
+              && curl -fsS --max-time 20 -o /dev/null "$base/" \
+              && curl -fsS --max-time 20 -o /dev/null "$base/api/v1/reviews"; then
+              echo "Healthy."
+              exit 0
+            fi
+            echo "Not ready yet ($i/20)."
+            sleep 15
+          done
+          echo "The new deployment failed its checks."
+          exit 1
+
+      - name: Roll back on failure
+        if: failure() && steps.ready.outputs.go == 'true' && steps.previous.outputs.url != ''
+        run: |
+          echo "Rolling back to ${{ steps.previous.outputs.url }}"
+          vercel rollback "${{ steps.previous.outputs.url }}" --yes --token "$VERCEL_TOKEN"

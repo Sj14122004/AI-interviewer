@@ -2,6 +2,7 @@ import axios from "axios";
 import { judgeCodeAnswer, plantBug } from "./claude";
 import { prisma } from "./db";
 import type { CodeRound, Interview } from "./generated/prisma/client";
+import { log } from "./logger";
 
 export const CODE_STAGE = "Broken code";
 
@@ -130,7 +131,7 @@ async function build(interview: Interview): Promise<CodeRound | null> {
     try {
       files.push(...(await readRepo(profile.username, repo, used)));
     } catch (error) {
-      console.error(`Could not read ${repo}:`, (error as Error).message);
+      log.warn("could not read a repository for the code round", { error });
     }
     if (files.length >= 4) break;
   }
@@ -156,7 +157,7 @@ async function build(interview: Interview): Promise<CodeRound | null> {
         },
       });
     }
-    console.log("The planted bug did not match the file, trying again");
+    log.info("planted bug did not match the file, trying again");
   }
 
   return null;
@@ -177,7 +178,7 @@ export async function prepareCodeRound(interview: Interview) {
       if (error?.code === "P2002") {
         return prisma.codeRound.findUnique({ where: { interviewId: interview.id } });
       }
-      console.error("The Broken Code Round could not be prepared:", error);
+      log.error("code round could not be prepared", { error });
       return null;
     });
     building.set(interview.id, work);

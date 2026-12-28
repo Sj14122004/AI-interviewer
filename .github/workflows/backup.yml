@@ -1,0 +1,61 @@
+# Daily encrypted backup of the live database, kept as a workflow artifact
+# for 14 days. The repository is public, so the backup is encrypted before it
+# is uploaded; only someone with BACKUP_PASSPHRASE can open it.
+#
+# Needs two repository secrets:
+#   BACKUP_DATABASE_URL  a direct (unpooled) connection string
+#   BACKUP_PASSPHRASE    a long random passphrase; store a copy somewhere safe
+# Without them this workflow does nothing.
+#
+# To restore: download the artifact, then
+#   gpg -o backup.dump -d backup.dump.gpg      (asks for the passphrase)
+#   bun run db:restore backup.dump <empty-database-url>   (in apps/backend)
+name: Backup
+
+on:
+  schedule:
+    - cron: "30 21 * * *"
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Check that backup secrets are set
+        id: ready
+        run: |
+          if [ -z "$BACKUP_DATABASE_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "Backup secrets are not set; skipping."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install pg_dump 17
+        if: steps.ready.outputs.go == 'true'
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsS -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -q && sudo apt-get install -yq postgresql-client-17
+
+      - name: Dump and encrypt
+        if: steps.ready.outputs.go == 'true'
+        run: |
+          /usr/lib/postgresql/17/bin/pg_dump --format=custom --no-owner --no-acl --dbname="$BACKUP_DATABASE_URL" --file=backup.dump
+          # The passphrase goes in on stdin, so it never shows in the process list.
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 -o backup.dump.gpg backup.dump
+          rm backup.dump
+          ls -l backup.dump.gpg
+
+      - uses: actions/upload-artifact@v4
+        if: steps.ready.outputs.go == 'true'
+        with:
+          name: database-backup-${{ github.run_id }}
+          path: backup.dump.gpg
+          retention-days: 14

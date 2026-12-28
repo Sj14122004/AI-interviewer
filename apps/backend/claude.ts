@@ -7,6 +7,7 @@ import type { SourceFile } from "./codeRound";
 import type { InterviewContext } from "./memoryInterview";
 import { closestQuestion } from "./questionMemory";
 import { breaker } from "./breaker";
+import { log } from "./logger";
 
 const MODEL = process.env.CLAUDE_MODEL || "claude-opus-5-5";
 const MAX_DRAFTS = 3;
@@ -161,7 +162,7 @@ ${list(drafts.map((draft) => draft.question))}
       return question;
     }
 
-    console.log(`Repeated question rejected: "${question}" ~ "${closest.question}"`);
+    log.debug("repeated question rejected", { similarity: closest.similarity });
     drafts.push({ question, similarity: closest.similarity });
   }
 

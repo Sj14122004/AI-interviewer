@@ -3,6 +3,7 @@ import { readFile } from "fs/promises";
 import path from "path";
 import { cached, forget } from "./cache";
 import { prisma } from "./db";
+import { log } from "./logger";
 
 // The files the website plays. To change one, replace it in the media folder
 // and restart the server.
@@ -30,7 +31,7 @@ export async function saveMedia() {
       update: media,
     });
     await forget(versionKey(name));
-    console.log(`Saved ${file} to the database`);
+    log.info("saved media to the database", { file });
   }
 }
 
