@@ -24,6 +24,22 @@ const result = await Bun.build({
   },
 });
 
+// Some Bun versions write the wrong script into index.html when the code is
+// split: a shared piece instead of the app's starting file, which leaves the
+// page blank. Point the page at the file that draws the app into #root.
+const scripts = result.outputs.filter((o) => o.path.endsWith(".js"));
+const mounting: string[] = [];
+for (const o of scripts) {
+  if ((await readFile(o.path, "utf8")).includes('getElementById("root")')) mounting.push(o.path);
+}
+if (mounting.length !== 1) throw new Error(`Expected one script that starts the app, found ${mounting.length}.`);
+const entryName = path.basename(mounting[0]!);
+const htmlFile = path.join(outdir, "index.html");
+const html = await readFile(htmlFile, "utf8");
+const scriptTag = /<script type="module"([^>]*) src="\/[^"]+\.js"/;
+if (!scriptTag.test(html)) throw new Error("index.html has no module script.");
+await writeFile(htmlFile, html.replace(scriptTag, `<script type="module"$1 src="/${entryName}"`));
+
 // Files served as they are: robots.txt, sitemap.xml and the social preview
 // image. The site's address goes into them and into the page's head tags.
 // Set SITE_URL when the site moves to its own domain.
