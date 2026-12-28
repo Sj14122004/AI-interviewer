@@ -1,6 +1,8 @@
 import express from "express";
 import cors from "cors";
 import multer from "multer";
+import compression from "compression";
+import zlib from "zlib";
 import "dotenv/config";
 import { prisma } from "./db"; 
 import { preInterviewBody } from "./type";
@@ -81,6 +83,17 @@ function describeGithub(metadata: any) {
   ].join("\n");
 }
 
+// Brotli for browsers that accept it, gzip for the rest. Audio and video are
+// already compressed, so they are sent as they are.
+app.use(
+  compression({
+    threshold: 1024,
+    brotli: { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } },
+    filter: (req, res) =>
+      !/^(audio|video|image)\//.test(String(res.getHeader("Content-Type") ?? "")) &&
+      compression.filter(req, res),
+  })
+);
 app.use(cors());
 app.use(express.json());
 
@@ -816,11 +829,11 @@ app.get(
         });
       }
 
-      const analytics = await prisma.interviewAnalytics.findUnique({
-        where: {
-          interviewId: id,
-        },
-      });
+      const [analytics, questionCount, codeRound] = await Promise.all([
+        prisma.interviewAnalytics.findUnique({ where: { interviewId: id } }),
+        prisma.message.count({ where: { interviewId: id, type: MessageType.Assistant } }),
+        prisma.codeRound.findFirst({ where: { interviewId: id, shownAt: { not: null } } }),
+      ]);
 
       if (!analytics) {
         return res.status(404).json({
@@ -829,26 +842,10 @@ app.get(
         });
       }
 
-      const questionCount = await prisma.message.count({
-  where: {
-    interviewId: id,
-    type: MessageType.Assistant,
-  },
-});
-
-const codeRound = await prisma.codeRound.findFirst({
-  where: { interviewId: id, shownAt: { not: null } },
-});
-
 const date = interview.createdAt;
 
 const duration = interview.duration;
 
-console.log(" ANALYTICS GET ");
-console.log("Interview ID:", id);
-console.log("Duration from DATABASE:", interview.duration);
-console.log("Duration being SENT:", duration);
-console.log("Question count:", questionCount);
 
 return res.json({
   success: true,
@@ -877,25 +874,42 @@ return res.json({
   }
 );
 
+// Lists come a page at a time. `cursor` is the last ID of the page before.
+function pageOf(query: Record<string, unknown>) {
+  const limit = Math.min(Math.max(Number(query.limit) || 20, 1), 50);
+  const cursor = typeof query.cursor === "string" && query.cursor ? query.cursor : undefined;
+  return {
+    take: limit + 1,
+    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    // The extra row only says whether there is another page.
+    split: <T extends { id: string }>(rows: T[]) => ({
+      items: rows.slice(0, limit),
+      nextCursor: rows.length > limit ? rows[limit - 1]!.id : null,
+    }),
+  };
+}
+
 app.get(
   "/api/v1/interviews/analytics",
   authenticate,
   async (req: AuthRequest, res) => {
     try {
-      const analytics = await prisma.interviewAnalytics.findMany({
+      const { split, ...page } = pageOf(req.query);
+      const rows = await prisma.interviewAnalytics.findMany({
         where: {
           interview: {
             userId: req.userId,
           },
         },
-        orderBy: {
-          createdAt: "desc",
-        },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        ...page,
       });
+      const { items, nextCursor } = split(rows);
 
       return res.json({
         success: true,
-        analytics,
+        analytics: items,
+        nextCursor,
       });
     } catch (error) {
       console.error("Error fetching all analytics:", error);
@@ -904,6 +918,42 @@ app.get(
         success: false,
         message: "Failed to fetch interview analytics.",
       });
+    }
+  }
+);
+
+// Every scored interview, with only what the home page's graph and averages need.
+app.get(
+  "/api/v1/interviews/scores",
+  authenticate,
+  async (req: AuthRequest, res) => {
+    try {
+      const interviews = await prisma.interview.findMany({
+        where: { userId: req.userId, analytics: { overallScore: { gt: 0 } } },
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          createdAt: true,
+          analytics: {
+            select: {
+              overallScore: true,
+              technicalScore: true,
+              communicationScore: true,
+              confidenceScore: true,
+              problemSolvingScore: true,
+              improvements: true,
+            },
+          },
+        },
+      });
+      const unscored = await prisma.interview.count({
+        where: { userId: req.userId, NOT: { analytics: { overallScore: { gt: 0 } } } },
+      });
+
+      return res.json({ success: true, interviews, unscored });
+    } catch (error) {
+      console.error("Error fetching scores:", error);
+      return res.status(500).json({ success: false, message: "Your scores couldn't load." });
     }
   }
 );
@@ -969,21 +1019,27 @@ app.get(
   authenticate,
   async (req: AuthRequest, res) => {
     try {
-      const interviews = await prisma.interview.findMany({
+      const { split, ...page } = pageOf(req.query);
+      const rows = await prisma.interview.findMany({
         where: {
           userId: req.userId,
         },
-        orderBy: {
-          createdAt: "desc",
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        // Only what the history list shows, not the resume or GitHub data.
+        select: {
+          id: true,
+          createdAt: true,
+          status: true,
+          analytics: { select: { overallScore: true } },
         },
-        include: {
-          analytics: true,
-        },
+        ...page,
       });
+      const { items, nextCursor } = split(rows);
 
       return res.json({
         success: true,
-        interviews,
+        interviews: items,
+        nextCursor,
       });
     } catch (error) {
       console.error("Error fetching interview history:", error);

@@ -1,11 +1,18 @@
+import { cached, forget } from "./cache";
 import { prisma } from "./db";
 
 export const REVIEW_LENGTH = { min: 10, max: 300 };
 
 export class ReviewError extends Error {}
 
+const LIST_KEY = "reviews:list";
+
+// Read by every visitor to the landing page, so it is cached until a review
+// changes. Copies of the server without a shared cache refresh it each minute.
+export const listReviews = () => cached(LIST_KEY, 60, readReviews);
+
 // Shown to everyone on the landing page, so only the first name goes out.
-export async function listReviews() {
+async function readReviews() {
   const [reviews, summary] = await Promise.all([
     prisma.review.findMany({
       orderBy: { updatedAt: "desc" },
@@ -60,8 +67,10 @@ export async function saveReview(userId: string, body: any) {
     create: { userId, rating, text },
     update: { rating, text },
   });
+  await forget(LIST_KEY);
 }
 
 export async function deleteReview(userId: string) {
   await prisma.review.deleteMany({ where: { userId } });
+  await forget(LIST_KEY);
 }

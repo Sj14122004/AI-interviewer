@@ -66,6 +66,9 @@ model Interview {
 
   analytics InterviewAnalytics?
   codeRound CodeRound?
+
+  // Every list of a user's interviews is newest first.
+  @@index([userId, createdAt])
 }
 
 // The Broken Code Round: a piece of the candidate's own code with one line
@@ -165,6 +168,9 @@ model Message {
   interview   Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
+
+  // A conversation is always read in order.
+  @@index([interviewId, createdAt])
 }
 
 enum MessageType {

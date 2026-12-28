@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { apiJson } from "@/lib/api";
+import { usePages } from "@/lib/usePages";
 
 type Interview = {
   id: string;
@@ -13,16 +12,10 @@ type Interview = {
 const STATUS = { Pre: "Not started", InProgress: "Not finished", Done: "Finished" };
 
 export default function ConversationHistory() {
-  const [interviews, setInterviews] = useState<Interview[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    apiJson("/interviews/history")
-      .then((data) => setInterviews(data.interviews))
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-  }, []);
+  const { items: interviews, loading, error, hasMore, loadingMore, more } = usePages<Interview>(
+    "/interviews/history",
+    (data) => ({ items: data.interviews, nextCursor: data.nextCursor }),
+  );
 
   return (
     <div className="page">
@@ -51,6 +44,13 @@ export default function ConversationHistory() {
           </Link>
         ))}
       </div>
+      {hasMore && (
+        <div className="actions">
+          <button type="button" className="btn btn-quiet" onClick={more} disabled={loadingMore}>
+            {loadingMore ? "Loading..." : "Show more"}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

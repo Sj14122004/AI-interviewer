@@ -6,8 +6,7 @@ import ScoreChart from "./ScoreChart";
 import type { AnalyticsData } from "./ScoreReport";
 import ScoreRing from "./ScoreRing";
 
-type Interview = { id: string; createdAt: string; analytics: AnalyticsData | null };
-type Scored = Interview & { analytics: AnalyticsData };
+type Scored = { id: string; createdAt: string; analytics: AnalyticsData };
 
 const SKILLS = [
   { key: "overallScore", label: "Overall" },
@@ -24,21 +23,23 @@ const average = (items: Scored[], key: SkillKey) =>
   Math.round(items.reduce((sum, item) => sum + item.analytics[key], 0) / items.length);
 
 export default function Home() {
-  const [interviews, setInterviews] = useState<Interview[]>([]);
+  const [scored, setScored] = useState<Scored[]>([]);
+  const [unscored, setUnscored] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [skill, setSkill] = useState<SkillKey>("overallScore");
 
   useEffect(() => {
-    apiJson("/interviews/history")
-      .then((data) => setInterviews(data.interviews))
+    apiJson("/interviews/scores")
+      .then((data) => {
+        setScored(data.interviews);
+        setUnscored(data.unscored);
+      })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, []);
 
-  // Newest first. A zero overall score means the interview was never scored.
-  const scored = interviews.filter((item): item is Scored => !!item.analytics?.overallScore);
-  const unscored = interviews.length - scored.length;
+  // Newest first. Interviews without a score are only counted.
   const latest = scored[0];
   const best = scored.reduce<Scored | undefined>(
     (top, item) => (!top || item.analytics.overallScore > top.analytics.overallScore ? item : top),

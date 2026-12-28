@@ -1,7 +1,7 @@
 import { Maximize2, Minimize2, Pause, Play, Volume2, VolumeX, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import captions from "../assets/demo.vtt";
-import poster from "../assets/demo-poster.jpg";
+import poster from "../assets/demo-poster.webp";
 import { loadMedia } from "@/lib/media";
 
 export type DemoMode = "mini" | "large" | "closed";

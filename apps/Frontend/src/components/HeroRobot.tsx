@@ -4,7 +4,7 @@ import type { Speech } from "@/lib/speech";
 import arm from "../assets/hero-arm.webp";
 import body from "../assets/hero-body.webp";
 import head from "../assets/hero-head.webp";
-import wall from "../assets/hero-wall.jpg";
+import wall from "../assets/hero-wall.webp";
 
 // working: busy at the laptop. noticing: looks up at the visitor.
 // greeting: waves. idle: smiles, with a hand back on the laptop.

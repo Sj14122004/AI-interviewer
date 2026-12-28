@@ -1,9 +1,9 @@
 import { useRef } from "react";
 import { useMouth } from "@/lib/mouth";
 import type { Speech } from "@/lib/speech";
-import interviewer from "../assets/interviewer.jpg";
+import interviewer from "../assets/interviewer.webp";
 
-// Positions are in pixels of interviewer.jpg (1536 x 864).
+// Positions are in pixels of interviewer.webp (1536 x 864).
 const EYES = [653, 883];
 const EYE_Y = 349;
 const MOUTH = { x: 768, y: 430, gap: 21 };

@@ -1,6 +1,7 @@
 import { createHash } from "crypto";
 import { readFile } from "fs/promises";
 import path from "path";
+import { cached, forget } from "./cache";
 import { prisma } from "./db";
 
 // The files the website plays. To change one, replace it in the media folder
@@ -28,16 +29,22 @@ export async function saveMedia() {
       create: { name, ...media },
       update: media,
     });
+    await forget(versionKey(name));
     console.log(`Saved ${file} to the database`);
   }
 }
 
-export async function getMediaVersion(name: string) {
-  const media = await prisma.media.findUnique({
-    where: { name },
-    select: { version: true },
+const versionKey = (name: string) => `media:version:${name}`;
+
+// Asked by every visitor, and only changes when the server starts with a new file.
+export function getMediaVersion(name: string) {
+  return cached(versionKey(name), 300, async () => {
+    const media = await prisma.media.findUnique({
+      where: { name },
+      select: { version: true },
+    });
+    return media?.version;
   });
-  return media?.version;
 }
 
 // A version never changes, so each one is read from the database only once.

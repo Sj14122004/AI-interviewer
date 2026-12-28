@@ -1,20 +1,13 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { apiJson } from "@/lib/api";
+import { usePages } from "@/lib/usePages";
 import type { AnalyticsData } from "./ScoreReport";
 import ScoreRing from "./ScoreRing";
 
 export default function Analytics() {
-  const [analytics, setAnalytics] = useState<AnalyticsData[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    apiJson("/interviews/analytics")
-      .then((data) => setAnalytics(data.analytics))
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-  }, []);
+  const { items: analytics, loading, error, hasMore, loadingMore, more } = usePages<AnalyticsData>(
+    "/interviews/analytics",
+    (data) => ({ items: data.analytics, nextCursor: data.nextCursor }),
+  );
 
   return (
     <div className="page">
@@ -49,6 +42,13 @@ export default function Analytics() {
           </Link>
         ))}
       </div>
+      {hasMore && (
+        <div className="actions">
+          <button type="button" className="btn btn-quiet" onClick={more} disabled={loadingMore}>
+            {loadingMore ? "Loading..." : "Show more"}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

@@ -11,26 +11,25 @@ import {
 
 import { Toaster } from "sonner";
 
+import { lazy, Suspense } from "react";
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
-
 import Landing from "./components/Landing";
-import Home from "./components/Home";
-import { Form } from "./components/Form";
-import { Interview } from "./components/Interview";
-import { Result } from "./components/Result";
 
-import Faq from "./components/Faq";
-import Contact from "./components/Contact";
-
-import Analytics from "./components/Analytics";
-import AnalyticsDetail from "./components/AnalyticsDetail";
-
-import ConversationHistory from "./components/ConversationHistory";
-import ConversationDetail from "./components/ConversationDetail";
-
-import Login from "./components/Login";
-import Register from "./components/Register";
+// Each page is its own file, downloaded the first time it is opened. The
+// landing page is part of the first download, since most visits start there.
+const Home = lazy(() => import("./components/Home"));
+const Form = lazy(() => import("./components/Form").then((m) => ({ default: m.Form })));
+const Interview = lazy(() => import("./components/Interview").then((m) => ({ default: m.Interview })));
+const Result = lazy(() => import("./components/Result").then((m) => ({ default: m.Result })));
+const Faq = lazy(() => import("./components/Faq"));
+const Contact = lazy(() => import("./components/Contact"));
+const Analytics = lazy(() => import("./components/Analytics"));
+const AnalyticsDetail = lazy(() => import("./components/AnalyticsDetail"));
+const ConversationHistory = lazy(() => import("./components/ConversationHistory"));
+const ConversationDetail = lazy(() => import("./components/ConversationDetail"));
+const Login = lazy(() => import("./components/Login"));
+const Register = lazy(() => import("./components/Register"));
 
 import { loadMedia } from "@/lib/media";
 
@@ -121,7 +120,10 @@ function AppRoutes() {
 export function App() {
   return (
     <BrowserRouter>
-      <AppRoutes />
+      {/* Nothing is drawn for the moment a page's file takes to arrive. */}
+      <Suspense fallback={null}>
+        <AppRoutes />
+      </Suspense>
       <Toaster richColors position="top-center" />
     </BrowserRouter>
   );

@@ -14,6 +14,10 @@ const result = await Bun.build({
   publicPath: "/",
   plugins: [tailwind],
   minify: true,
+  // Pages loaded with import() become their own files.
+  splitting: true,
+  // Names carry a hash of the contents, so they can be cached for a year.
+  naming: { entry: "[name].[ext]", chunk: "[name]-[hash].[ext]", asset: "[name]-[hash].[ext]" },
   target: "browser",
   define: {
     "process.env.NODE_ENV": JSON.stringify("production"),

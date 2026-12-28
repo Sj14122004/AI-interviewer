@@ -1,27 +1,73 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["sin1"],
+  "regions": [
+    "sin1"
+  ],
   "services": {
     "website": {
       "root": "apps/Frontend",
       "buildCommand": "bun run build && if [ -n \"$DATABASE_URL\" ]; then cd ../backend && bunx prisma migrate deploy; fi",
       "outputDirectory": "dist",
-      "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+      "rewrites": [
+        {
+          "source": "/(.*)",
+          "destination": "/index.html"
+        }
+      ]
     },
     "backend": {
       "root": ".",
       "runtime": "container",
       "entrypoint": "apps/backend/Dockerfile",
       "bindings": [
-        { "type": "service", "service": "whisper", "format": "url", "env": "WHISPER_URL" },
-        { "type": "service", "service": "kokoro", "format": "url", "env": "KOKORO_URL" }
+        {
+          "type": "service",
+          "service": "whisper",
+          "format": "url",
+          "env": "WHISPER_URL"
+        },
+        {
+          "type": "service",
+          "service": "kokoro",
+          "format": "url",
+          "env": "KOKORO_URL"
+        }
       ]
     },
-    "whisper": { "root": "apps/whisper-service", "runtime": "container", "entrypoint": "Dockerfile" },
-    "kokoro": { "root": "apps/kokoro", "runtime": "container", "entrypoint": "Dockerfile" }
+    "whisper": {
+      "root": "apps/whisper-service",
+      "runtime": "container",
+      "entrypoint": "Dockerfile"
+    },
+    "kokoro": {
+      "root": "apps/kokoro",
+      "runtime": "container",
+      "entrypoint": "Dockerfile"
+    }
   },
   "rewrites": [
-    { "source": "/api/(.*)", "destination": { "service": "backend" } },
-    { "source": "/(.*)", "destination": { "service": "website" } }
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "website"
+      }
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)-([a-z0-9]{8})\\.(js|css|webp|png|jpg|svg|vtt|woff2)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    }
   ]
 }

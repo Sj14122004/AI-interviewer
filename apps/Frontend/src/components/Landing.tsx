@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { STAGES } from "@/lib/stages";
 import { useWelcome } from "@/lib/welcome";
-import screen from "../assets/interview-screen.jpg";
+import screen from "../assets/interview-screen.webp";
 import BugTeaser from "./BugTeaser";
 import DemoPlayer, { type DemoMode } from "./DemoPlayer";
 import HeroRobot from "./HeroRobot";
@@ -112,7 +112,7 @@ export default function Landing() {
             </p>
           </div>
           <div className="how-screen">
-            <img src={screen} alt="The interview screen, with the AI interviewer and the candidate side by side" />
+            <img src={screen} alt="The interview screen, with the AI interviewer and the candidate side by side" width={1280} height={720} loading="lazy" decoding="async" />
           </div>
         </div>
       </section>

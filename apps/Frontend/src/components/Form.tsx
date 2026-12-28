@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { apiJson } from "@/lib/api";
 import { STAGES } from "@/lib/stages";
 import SettingUp from "./SettingUp";
-import interviewer from "../assets/interviewer.jpg";
+import interviewer from "../assets/interviewer.webp";
 
 export function Form() {
   const [github, setGithub] = useState("");
@@ -95,7 +95,7 @@ export function Form() {
         </form>
 
         <aside className="card setup-side">
-          <img src={interviewer} alt="The AI interviewer" />
+          <img src={interviewer} alt="The AI interviewer" width={1536} height={864} loading="lazy" decoding="async" />
           <h2>What to expect</h2>
           <ol className="stage-list">
             {STAGES.map((stage) => (
