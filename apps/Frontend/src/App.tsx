@@ -44,10 +44,12 @@ function ScrollToTop() {
   useEffect(() => {
     if (!hash) window.scrollTo(0, 0);
   }, [pathname, hash]);
+  useEffect(() => applyPageMeta(pathname), [pathname]);
   return null;
 }
 
 import { loadMedia } from "@/lib/media";
+import { applyPageMeta } from "@/lib/pageMeta";
 
 // Starts with the website, before anything is drawn. The welcome comes first
 // because the robot speaks before the video plays.

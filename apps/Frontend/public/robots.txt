@@ -1,0 +1,13 @@
+# Public pages may be indexed. Signed-in pages and the API may not.
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /home
+Disallow: /interview
+Disallow: /result/
+Disallow: /analytics
+Disallow: /conversation-history
+Disallow: /reset-password
+Disallow: /verify-email
+
+Sitemap: %SITE_URL%/sitemap.xml

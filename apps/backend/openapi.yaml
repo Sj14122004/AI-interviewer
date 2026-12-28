@@ -1,0 +1,602 @@
+openapi: 3.1.0
+info:
+  title: AI Interviewer API
+  version: "1.0.0"
+  description: |
+    The backend behind the AI Interviewer website. In production it shares the
+    website's address, under /api/v1.
+
+    **Signing in.** Register, log in, or sign in with Google, and the server sets
+    an HttpOnly cookie named `session` (Path=/api, 7 days). Send it back with
+    every request (`credentials: "include"` in fetch). Signing out, or resetting
+    the password, ends every session.
+
+    **Requests from other websites.** Requests that change something must come
+    from the website itself: other origins are refused with 403.
+
+    **Errors.** Every error is JSON: `{ "success": false, "message": "..." }`.
+    The message is written for the person using the website and is safe to show.
+    Each response carries an `X-Request-Id` header; quote it when reporting a
+    problem, because the server logs use the same id.
+
+    **Rate limits.** 300 requests a minute per address across the API; 10 a
+    minute per address on sign-in routes; 40 a minute per account on voice
+    routes; 10 interview setups per 10 minutes per account. Over the limit the
+    answer is 429 with a `Retry-After` header in seconds.
+
+    **Repeats.** `POST /pre-interview` accepts an `Idempotency-Key` header. Sending
+    the same key again within an hour returns the first answer instead of setting
+    up a second interview.
+servers:
+  - url: /api/v1
+    description: Same address as the website
+
+tags:
+  - name: Account
+  - name: Interview
+  - name: Results
+  - name: Reviews
+  - name: Media
+  - name: Operations
+
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: session
+  parameters:
+    InterviewId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  schemas:
+    Error:
+      type: object
+      required: [success, message]
+      properties:
+        success: { type: boolean, const: false }
+        message: { type: string }
+    User:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string, format: email }
+    Email:
+      type: object
+      required: [email]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+    NewPassword:
+      type: string
+      minLength: 8
+      maxLength: 128
+      description: At least 8 characters; very common passwords are refused.
+    LinkToken:
+      type: string
+      description: The token from an emailed link.
+    InterviewRef:
+      type: object
+      required: [interviewId]
+      properties:
+        interviewId: { type: string, format: uuid }
+  responses:
+    BadRequest:
+      description: Something in the request is missing or wrong.
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    SignedOut:
+      description: Not signed in, or the session has ended.
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    NotFound:
+      description: Not found, or it belongs to another account.
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    TooMany:
+      description: Too many requests. Wait for the number of seconds in Retry-After.
+      headers:
+        Retry-After: { schema: { type: integer } }
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    ServiceDown:
+      description: A service the request needs (Claude, Whisper, Kokoro, GitHub) isn't answering. Try again shortly.
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+security:
+  - session: []
+
+paths:
+  /auth/register:
+    post:
+      operationId: postAuthRegister
+      tags: [Account]
+      summary: Create an account
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 80 }
+                email: { type: string, format: email }
+                password: { $ref: "#/components/schemas/NewPassword" }
+      responses:
+        "200":
+          description: |
+            Account created. When email is set up, `verifyNeeded` is true and
+            no session starts until the emailed link is opened. Otherwise the
+            session cookie is set.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  verifyNeeded: { type: boolean }
+                  user: { $ref: "#/components/schemas/User" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "429": { $ref: "#/components/responses/TooMany" }
+
+  /auth/login:
+    post:
+      operationId: postAuthLogin
+      tags: [Account]
+      summary: Log in with email and password
+      description: Five wrong passwords for one email lock it for 15 minutes; while locked the answer is 429.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, maxLength: 128 }
+      responses:
+        "200":
+          description: Signed in; the session cookie is set.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  user: { $ref: "#/components/schemas/User" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { description: "Wrong email or password." }
+        "403": { description: "The email hasn't been confirmed yet." }
+        "429": { $ref: "#/components/responses/TooMany" }
+
+  /auth/google:
+    get:
+      operationId: getAuthGoogle
+      tags: [Account]
+      summary: Whether Google sign-in is set up, and its client id
+      security: []
+      responses:
+        "200": { description: "`{ enabled, clientId }`" }
+    post:
+      operationId: postAuthGoogle
+      tags: [Account]
+      summary: Sign in with a Google credential
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [credential]
+              properties:
+                credential: { type: string, description: "The ID token from Google's button." }
+      responses:
+        "200": { description: "Signed in; the session cookie is set." }
+        "401": { description: "Google didn't confirm the sign-in." }
+        "429": { $ref: "#/components/responses/TooMany" }
+
+  /auth/logout:
+    post:
+      operationId: postAuthLogout
+      tags: [Account]
+      summary: Sign out on every device
+      security: []
+      responses:
+        "200": { description: "Signed out; the cookie is cleared." }
+
+  /auth/me:
+    get:
+      operationId: getAuthMe
+      tags: [Account]
+      summary: The signed-in account
+      responses:
+        "200":
+          description: The account.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  user: { $ref: "#/components/schemas/User" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+
+  /auth/forgot-password:
+    post:
+      operationId: postAuthForgotPassword
+      tags: [Account]
+      summary: Email a password-reset link
+      description: Always answers the same way, so it doesn't reveal which emails have accounts. The link lasts 30 minutes.
+      security: []
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Email" } } }
+      responses:
+        "200": { description: "If the account exists, a link is on its way." }
+        "429": { $ref: "#/components/responses/TooMany" }
+
+  /auth/reset-password:
+    post:
+      operationId: postAuthResetPassword
+      tags: [Account]
+      summary: Choose a new password with an emailed link
+      description: Each link works once. Every existing session ends.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, password]
+              properties:
+                token: { $ref: "#/components/schemas/LinkToken" }
+                password: { $ref: "#/components/schemas/NewPassword" }
+      responses:
+        "200": { description: "Password changed." }
+        "400": { description: "The link is wrong, used or out of date." }
+
+  /auth/verify-email:
+    post:
+      operationId: postAuthVerifyEmail
+      tags: [Account]
+      summary: Confirm an email address with an emailed link
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { $ref: "#/components/schemas/LinkToken" }
+      responses:
+        "200": { description: "Confirmed; the session cookie is set." }
+        "400": { description: "The link is wrong, used or out of date." }
+
+  /auth/resend-verification:
+    post:
+      operationId: postAuthResendVerification
+      tags: [Account]
+      summary: Send the confirmation email again
+      security: []
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/Email" } } }
+      responses:
+        "200": { description: "If the account needs confirming, a link is on its way." }
+        "429": { $ref: "#/components/responses/TooMany" }
+
+  /pre-interview:
+    post:
+      operationId: postPreInterview
+      tags: [Interview]
+      summary: Set up an interview from a GitHub profile and a resume
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema: { type: string, maxLength: 200 }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [github, resume]
+              properties:
+                github: { type: string, description: "A GitHub profile link or username." }
+                resume: { type: string, format: binary, description: "A PDF, at most 5 MB." }
+      responses:
+        "200":
+          description: The interview is ready to start.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  id: { type: string, format: uuid }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "413": { description: "The resume is over 5 MB." }
+        "429": { $ref: "#/components/responses/TooMany" }
+        "503": { $ref: "#/components/responses/ServiceDown" }
+
+  /interview/ready:
+    get:
+      operationId: getInterviewReady
+      tags: [Interview]
+      summary: Whether the voice and question services are set up
+      responses:
+        "200": { description: "`{ success, questions }`: questions is false until ANTHROPIC_API_KEY is set. Also wakes the voice services." }
+        "401": { $ref: "#/components/responses/SignedOut" }
+
+  /interview/start:
+    post:
+      operationId: postInterviewStart
+      tags: [Interview]
+      summary: Start an interview and get the first question
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/InterviewRef" } } }
+      responses:
+        "200": { description: "The first question: `{ success, question, stage }`." }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/ServiceDown" }
+
+  /transcribe:
+    post:
+      operationId: postTranscribe
+      tags: [Interview]
+      summary: Send a spoken answer and get the next question
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [audio, interviewId]
+              properties:
+                audio: { type: string, format: binary, description: "The recorded answer, at most 15 MB." }
+                interviewId: { type: string, format: uuid }
+                line: { type: integer, minimum: 1, description: "In the code round, the line the candidate picked." }
+      responses:
+        "200":
+          description: What was heard, and what comes next.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  transcript: { type: object }
+                  question: { type: string }
+                  stage: { type: string }
+                  code: { type: [object, "null"], description: "The broken code to read, in the code round." }
+                  finished: { type: boolean }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "429": { $ref: "#/components/responses/TooMany" }
+        "503": { $ref: "#/components/responses/ServiceDown" }
+
+  /speak:
+    post:
+      operationId: postSpeak
+      tags: [Interview]
+      summary: Turn text into speech
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string, minLength: 1, maxLength: 5000 }
+      responses:
+        "200":
+          description: The spoken audio.
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "429": { $ref: "#/components/responses/TooMany" }
+        "503": { $ref: "#/components/responses/ServiceDown" }
+
+  /interview/stop:
+    post:
+      operationId: postInterviewStop
+      tags: [Interview]
+      summary: Finish an interview and score it
+      description: Calling it again for a scored interview returns the saved score.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/InterviewRef"
+                - type: object
+                  properties:
+                    duration: { type: integer, minimum: 0, description: "Seconds." }
+      responses:
+        "200": { description: "The scores and feedback: `{ success, analytics }`." }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/ServiceDown" }
+
+  /interview/{id}/analytics:
+    get:
+      operationId: getInterviewIdAnalytics
+      tags: [Results]
+      summary: The report for one interview
+      parameters: [{ $ref: "#/components/parameters/InterviewId" }]
+      responses:
+        "200": { description: "The report." }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /interview/{id}/conversation:
+    get:
+      operationId: getInterviewIdConversation
+      tags: [Results]
+      summary: The transcript of one interview
+      parameters: [{ $ref: "#/components/parameters/InterviewId" }]
+      responses:
+        "200": { description: "The questions and answers, in order." }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /interviews/analytics:
+    get:
+      operationId: getInterviewsAnalytics
+      tags: [Results]
+      summary: Reports for all of the account's interviews
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+        - { name: cursor, in: query, schema: { type: string }, description: "The nextCursor from the page before." }
+      responses:
+        "200": { description: "A page of reports, newest first, with nextCursor (null on the last page)." }
+        "401": { $ref: "#/components/responses/SignedOut" }
+
+  /interviews/scores:
+    get:
+      operationId: getInterviewsScores
+      tags: [Results]
+      summary: Overall scores over time, for the home page
+      responses:
+        "200": { description: "`{ success, interviews: [...] }`" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+
+  /interviews/history:
+    get:
+      operationId: getInterviewsHistory
+      tags: [Results]
+      summary: The account's past interviews
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+        - { name: cursor, in: query, schema: { type: string }, description: "The nextCursor from the page before." }
+      responses:
+        "200": { description: "A page of interviews, newest first, with nextCursor (null on the last page)." }
+        "401": { $ref: "#/components/responses/SignedOut" }
+
+  /reviews:
+    get:
+      operationId: getReviews
+      tags: [Reviews]
+      summary: Published reviews and the average rating
+      security: []
+      responses:
+        "200": { description: "`{ success, average, count, reviews: [...] }`" }
+
+  /reviews/mine:
+    get:
+      operationId: getReviewsMine
+      tags: [Reviews]
+      summary: The account's own review, if any
+      responses:
+        "200": { description: "`{ success, review }`" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+    put:
+      operationId: putReviewsMine
+      tags: [Reviews]
+      summary: Write or change the account's review
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rating]
+              properties:
+                rating: { type: integer, minimum: 1, maximum: 5 }
+                text: { type: string }
+      responses:
+        "200": { description: "Saved." }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+    delete:
+      operationId: deleteReviewsMine
+      tags: [Reviews]
+      summary: Remove the account's review
+      responses:
+        "200": { description: "Removed." }
+        "401": { $ref: "#/components/responses/SignedOut" }
+
+  /media/{name}:
+    get:
+      operationId: getMediaName
+      tags: [Media]
+      summary: The current version of a stored file (the how-to video, the welcome audio)
+      security: []
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string, pattern: "^[a-z0-9-]{1,40}$" } }
+      responses:
+        "200": { description: "`{ success, version }`" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /media/{name}/{version}:
+    get:
+      operationId: getMediaNameVersion
+      tags: [Media]
+      summary: A stored file, cached for a year because the version is in the address
+      security: []
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string, pattern: "^[a-z0-9-]{1,40}$" } }
+        - { name: version, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: "The file, or the first part of it. The X-Media-Parts header says how many parts there are." }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /client-errors:
+    post:
+      operationId: postClientErrors
+      tags: [Operations]
+      summary: Report an error that happened in the browser
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [detail, page]
+              properties:
+                detail: { type: string, maxLength: 1000 }
+                page: { type: string, maxLength: 200, description: "The page's path." }
+      responses:
+        "204": { description: "Logged." }
+        "429": { $ref: "#/components/responses/TooMany" }
+
+  /health:
+    get:
+      operationId: getHealth
+      tags: [Operations]
+      summary: Whether the server is running
+      security: []
+      responses:
+        "200": { description: "Running." }
+
+  /health/ready:
+    get:
+      operationId: getHealthReady
+      tags: [Operations]
+      summary: Whether the server can take requests (the database answers, not shutting down)
+      security: []
+      responses:
+        "200": { description: "Ready. Lists any services whose circuit breaker is open." }
+        "503": { description: "Not ready." }
+
+  /metrics:
+    get:
+      operationId: getMetrics
+      tags: [Operations]
+      summary: Request counts, response times and open breakers
+      description: "Needs `Authorization: Bearer <METRICS_TOKEN>`. Without METRICS_TOKEN set, the route answers 404."
+      security: []
+      responses:
+        "200": { description: "The figures." }
+        "404": { description: "Not set up, or the wrong token." }

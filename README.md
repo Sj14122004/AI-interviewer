@@ -202,30 +202,21 @@ Instead of simply answering static questions, candidates can have a real-time vo
 
 Run `bun install` in the project root. Run it again if you move the project folder.
 
-`apps/Frontend/.env`
-
-```
-VITE_BACKEND_URL=http://localhost:3001
-```
-
-`apps/backend/.env`
+Copy `apps/backend/.env.example` to `apps/backend/.env` and fill it in. Every
+setting is explained there. For running on your own computer these are enough:
 
 ```
 PORT=3001
 NODE_ENV=development
 DATABASE_URL=postgres://postgres:postgres@localhost:5432/mercor
-JWT_SECRET=your_jwt_secret
-GITHUB_TOKEN=your_github_token
+JWT_SECRET=a_long_random_string
 ANTHROPIC_API_KEY=your_claude_api_key
 WHISPER_URL=http://localhost:8000
 KOKORO_URL=http://localhost:8880
-
-# Optional. Turns on Continue with Google.
-# GOOGLE_CLIENT_ID=your_id.apps.googleusercontent.com
-
-# Optional. Defaults to claude-opus-5-5.
-# CLAUDE_MODEL=claude-opus-5-5
 ```
+
+The website needs no settings. On localhost it talks to the backend at
+http://localhost:3001; anywhere else it uses `/api` on its own address.
 
 Create or update the database tables. Do this again after pulling new changes:
 
@@ -282,7 +273,14 @@ cd apps/Frontend
 bun run dev
 ```
 
-Open http://localhost:3000. Run the backend tests with `bun test tests` in `apps/backend`.
+Open http://localhost:3000.
+
+### Tests
+
+In `apps/backend`, `bun test` runs the unit tests. To run the database tests too,
+point `TEST_DATABASE_URL` at an empty database you don't mind losing (never the
+live one), apply the tables with `DATABASE_URL=$TEST_DATABASE_URL bunx prisma migrate deploy`,
+then run `bun test` again.
 
 ## Deploying
 
@@ -293,9 +291,88 @@ Everything deploys to one Vercel project, described in `vercel.json` at the proj
 - `whisper` and `kokoro`: the voice services, private, reachable only from the backend
 
 The database comes from Neon, added in the Vercel project under Storage, which sets
-`DATABASE_URL`. Database tables are updated during each build. In the project settings,
-add `JWT_SECRET`, `ANTHROPIC_API_KEY` and `PORT=8080`, and optionally `GOOGLE_CLIENT_ID`
-and `GITHUB_TOKEN`.
+`DATABASE_URL`. Database tables are updated during each build, so a deploy changes the
+live database: check new files in `apps/backend/prisma/migrations` first.
+
+Settings for the backend, in the Vercel project settings:
+
+| Setting | Needed | What it does |
+| --- | --- | --- |
+| `JWT_SECRET` | Yes | Signs sessions. A long random string; changing it signs everyone out. |
+| `ANTHROPIC_API_KEY` | Yes | Writes the questions and the feedback. |
+| `PORT` | Yes | `8080` on Vercel. |
+| `APP_URL` | Recommended | The website's address, used in emailed links. |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Recommended | Sends password-reset and confirmation emails through Resend. `EMAIL_FROM` must use a domain confirmed in Resend. Without them, password reset by email is off and accounts aren't asked to confirm their email. |
+| `GITHUB_TOKEN` | Recommended | Raises GitHub's limit from 60 to 5,000 requests an hour. A token with no scopes is enough. |
+| `GOOGLE_CLIENT_ID` | Optional | Turns on Continue with Google. |
+| `SENTRY_DSN` | Optional | Sends server and browser errors to Sentry. |
+| `REDIS_URL` | Optional | Shares rate limits and caches between copies of the backend (for example Upstash). Without it each copy keeps its own. |
+| `METRICS_TOKEN` | Optional | Turns on `/api/v1/metrics`. |
+
+The website's address for search engines and link previews is set at build time with
+`SITE_URL` (default https://ai-interviewer-sepia-five.vercel.app). Change it in the
+website's build settings if you move to your own domain.
+
+## Security
+
+- Sessions live in an HttpOnly cookie, so page scripts can't read them. Signing out or
+  changing the password ends every session on every device.
+- Passwords are stored with Argon2id. Five wrong passwords lock an email for 15 minutes.
+- Requests that change something must come from the website itself.
+- Every request body is checked before use. Resumes must be real PDFs up to 5 MB;
+  recordings up to 15 MB. Uploaded files are deleted once the request ends.
+- Pages are served with a Content Security Policy and the usual security headers
+  (`vercel.json`); the API sets its own.
+- Logs never include passwords, tokens, cookies, emails, transcripts or resumes.
+
+To report a security problem, email the address under Author rather than opening a
+public issue.
+
+## Operations
+
+- **Health.** `/api/v1/health` answers while the server runs; `/api/v1/health/ready`
+  also checks the database.
+- **Metrics.** `/api/v1/metrics` with `Authorization: Bearer <METRICS_TOKEN>` shows
+  request counts, response times and which outside services are failing.
+- **Logs.** One JSON line per event, each with the request's id. The same id is sent
+  back in the `X-Request-Id` header, so a user's report can be matched to the log.
+  Read them in the Vercel project under Logs.
+- **Errors.** With `SENTRY_DSN` set, server errors and browser errors go to Sentry.
+  Browser errors are also logged as "browser error".
+- **When a service is down.** Calls to Claude, Whisper, Kokoro, GitHub and Resend have
+  time limits, and after five failures in a row the backend stops calling that service
+  for 30 seconds and tells the user to try again shortly.
+- **Emails** are sent from a job queue in the database, retried with growing waits.
+- **Backups.** Neon keeps its own restore history. For a copy you hold yourself, in
+  `apps/backend`:
+
+  ```
+  bun run db:backup                                  # writes backups/<time>.dump
+  bun run db:restore backups/<file>.dump <empty-database-url>
+  bun run db:verify <source-url> <restored-url>      # compares row counts
+  ```
+
+  A restore only writes to an empty database you name, never to `DATABASE_URL`.
+  Practise a restore now and then, so you know it works.
+
+### GitHub Actions
+
+The workflows in `.github/workflows` run on GitHub once the code is pushed:
+
+| Workflow | When | Needs |
+| --- | --- | --- |
+| `ci.yml` | Every push and pull request | Nothing. Checks types, migrations and tests, builds the website, and checks packages for known problems. |
+| `deploy.yml` | Pushes to `main`, after the checks pass | Secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`. Checks the new deployment answers, and rolls back if it doesn't. |
+| `uptime.yml` | Every 15 minutes | Variable `UPTIME_URL` (the website's address). Fails, and so emails you, when the site is down. |
+| `backup.yml` | Every day | Secrets `BACKUP_DATABASE_URL` and `BACKUP_PASSPHRASE`. Keeps an encrypted backup for 14 days. |
+
+If Vercel already deploys every push through its Git connection, leave the deploy
+secrets unset so the same commit isn't deployed twice.
+
+## API
+
+`apps/backend/openapi.yaml` describes every route, what it takes and what it returns.
+Open it in any OpenAPI viewer, for example by pasting it into https://editor.swagger.io.
 
 ## Landing page
 
