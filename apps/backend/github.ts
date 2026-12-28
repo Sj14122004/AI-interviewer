@@ -1,5 +1,9 @@
 import axios from "axios";
 import "dotenv/config";
+import { breaker } from "./breaker";
+
+// A profile that doesn't exist (404) is the visitor's typo, not an outage.
+const github = breaker("github", { label: "GitHub" });
 
 export async function getGithubData(githubUrl: string) {
   const username = githubUrl
@@ -12,16 +16,16 @@ export async function getGithubData(githubUrl: string) {
     ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` }
     : {};
 
-  const [profileRes, reposRes] = await Promise.all([
+  const [profileRes, reposRes] = await github(() => Promise.all([
     axios.get(
       `https://api.github.com/users/${encodeURIComponent(username)}`,
-      { headers }
+      { headers, timeout: 15_000 }
     ),
     axios.get(
       `https://api.github.com/users/${encodeURIComponent(username)}/repos`,
-      { headers }
+      { headers, timeout: 15_000 }
     ),
-  ]);
+  ]));
 
   const profile = profileRes.data;
   const repos = reposRes.data;

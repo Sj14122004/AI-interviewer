@@ -10,6 +10,7 @@
  */
 export type * from './models/User.ts'
 export type * from './models/AuthToken.ts'
+export type * from './models/Job.ts'
 export type * from './models/Review.ts'
 export type * from './models/Interview.ts'
 export type * from './models/CodeRound.ts'

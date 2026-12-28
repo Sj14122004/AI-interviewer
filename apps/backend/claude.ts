@@ -6,12 +6,15 @@ import type { CodeRound } from "./generated/prisma/client";
 import type { SourceFile } from "./codeRound";
 import type { InterviewContext } from "./memoryInterview";
 import { closestQuestion } from "./questionMemory";
+import { breaker } from "./breaker";
 
 const MODEL = process.env.CLAUDE_MODEL || "claude-opus-5-5";
 const MAX_DRAFTS = 3;
 
 // Reads ANTHROPIC_API_KEY from the environment.
-const client = new Anthropic();
+// Gives up on a request after 3 minutes and retries twice on its own.
+const client = new Anthropic({ timeout: 180_000, maxRetries: 2 });
+const claude = breaker("claude", { label: "The question service" });
 
 // Without a key the interview can't go past the introduction.
 export const hasClaudeKey = () =>
@@ -65,7 +68,7 @@ async function ask<T extends z.ZodType>(
   content: string,
   effort: "low" | "medium"
 ): Promise<z.infer<T>> {
-  const response = await client.beta.messages.parse({
+  const response = await claude(() => client.beta.messages.parse({
     model: MODEL,
     max_tokens: 16000,
     // If a safety classifier declines, the API retries on a fallback model.
@@ -76,7 +79,7 @@ async function ask<T extends z.ZodType>(
     ],
     messages: [{ role: "user", content }],
     output_config: { effort, format: betaZodOutputFormat(schema) },
-  });
+  }));
 
   if (!response.parsed_output) {
     throw new Error(

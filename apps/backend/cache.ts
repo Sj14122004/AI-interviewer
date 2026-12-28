@@ -47,6 +47,24 @@ export async function cached<T>(key: string, seconds: number, load: () => Promis
   return value;
 }
 
+// Plain reads and writes, for values that are saved rather than loaded.
+export async function getValue(key: string) {
+  try {
+    return await read(key);
+  } catch (error) {
+    log.warn("cache read failed", { key, error });
+    return null;
+  }
+}
+
+export async function setValue(key: string, value: string, seconds: number) {
+  try {
+    await write(key, value, seconds);
+  } catch (error) {
+    log.warn("cache write failed", { key, error });
+  }
+}
+
 // Called whenever the data behind a key changes.
 export async function forget(...keys: string[]) {
   for (const key of keys) memory.delete(key);

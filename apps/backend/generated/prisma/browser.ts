@@ -28,6 +28,11 @@ export type User = Prisma.UserModel
  */
 export type AuthToken = Prisma.AuthTokenModel
 /**
+ * Model Job
+ * 
+ */
+export type Job = Prisma.JobModel
+/**
  * Model Review
  * 
  */

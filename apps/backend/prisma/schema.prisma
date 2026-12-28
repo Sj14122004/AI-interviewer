@@ -42,6 +42,24 @@ model AuthToken {
   @@index([userId, kind])
 }
 
+// Background work, such as sending email. Any copy of the server picks a job
+// up; failures are tried again later, up to maxAttempts.
+model Job {
+  id          String    @id @default(cuid())
+  kind        String
+  payload     Json
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(5)
+  runAt       DateTime  @default(now())
+  lockedAt    DateTime?
+  doneAt      DateTime?
+  failedAt    DateTime?
+  lastError   String?
+  createdAt   DateTime  @default(now())
+
+  @@index([doneAt, failedAt, runAt])
+}
+
 // Public on the landing page. One per person.
 model Review {
   id        String   @id @default(cuid())

@@ -1,5 +1,8 @@
 import axios from "axios";
 import { voiceAgent } from "./voiceAgent";
+import { breaker } from "./breaker";
+
+const kokoro = breaker("kokoro", { label: "The interviewer's voice" });
 
 const KOKORO_URL = (process.env.KOKORO_URL || "http://localhost:8880").replace(/\/$/, "");
 
@@ -58,10 +61,12 @@ export async function generateSpeech(text: string): Promise<Buffer> {
   const wavs: Buffer[] = [];
 
   for (const part of splitForSpeech(text)) {
-    const response = await axios.post(
-      `${KOKORO_URL}/tts`,
-      { text: part },
-      { responseType: "arraybuffer", ...voiceAgent(KOKORO_URL) }
+    const response = await kokoro(() =>
+      axios.post(
+        `${KOKORO_URL}/tts`,
+        { text: part },
+        { responseType: "arraybuffer", timeout: 90_000, ...voiceAgent(KOKORO_URL) }
+      )
     );
     wavs.push(Buffer.from(response.data));
   }

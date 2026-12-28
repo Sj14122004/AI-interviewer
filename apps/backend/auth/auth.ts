@@ -3,6 +3,7 @@ import type { Request, Response } from "express";
 import jwt from "jsonwebtoken";
 import { forget } from "../cache";
 import { prisma } from "../db";
+import { defineJob, enqueue } from "../jobs";
 import { log } from "../logger";
 import { appUrl, mailEnabled, sendMail } from "../mailer";
 import { checkLock, clearFailures, recordFailure } from "../security";
@@ -122,10 +123,20 @@ async function emailLink(user: { id: string; email: string }, kind: LinkKind) {
   );
 }
 
-// Email is sent after the response, so a slow mail service doesn't hold up
-// the page, and failures are logged rather than shown.
-function emailLater(user: { id: string; email: string }, kind: LinkKind) {
-  emailLink(user, kind).catch((error) => log.error("email failed", { kind, error }));
+// Email is sent by the job queue after the response, so a slow mail service
+// doesn't hold up the page, and a failed send is tried again later. Each try
+// makes a fresh link; the job itself holds no link.
+defineJob("email-link", async ({ userId, kind }: { userId: string; kind: LinkKind }) => {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) return;
+  if (kind === "verify" && user.emailVerifiedAt) return;
+  await emailLink(user, kind);
+});
+
+function emailLater(user: { id: string }, kind: LinkKind) {
+  enqueue("email-link", { userId: user.id, kind }).catch((error) =>
+    log.error("email could not be queued", { kind, error })
+  );
 }
 
 // ---- Accounts ----

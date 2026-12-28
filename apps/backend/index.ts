@@ -44,6 +44,9 @@ import { authenticate } from "./auth/middleware";
 import { corsOptions, LockedError, rateLimit, sameOriginOnly, securityHeaders } from "./security";
 import { body, MEDIA_NAME, schemas } from "./validation";
 import { log } from "./logger";
+import { ServiceDownError } from "./breaker";
+import { startJobs } from "./jobs";
+import { idempotent } from "./idempotency";
 import fs from "fs/promises";
 import {
   connectGoogle,
@@ -175,6 +178,7 @@ const setupLimit = rateLimit({ name: "setup", max: 10, seconds: 10 * 60, by: "us
 app.post(
   "/api/v1/pre-interview",
   authenticate,
+  idempotent,
   setupLimit,
   removeUploadWhenDone,
   resumeUpload.single("resume"),
@@ -226,52 +230,35 @@ let resume = await prisma.resume.findUnique({
 });
 
 if (!resume) {
-  console.log("RESUME CREATE DATA:", {
-  userId,
-  fileName: req.file?.originalname,
-  textLength: resumeText.length,
-  hash: resumeHash,
-});
-
-  const newResume = await prisma.resume.create({
-    data: {
-      userId,
-      fileName: req.file?.originalname ?? "resume.pdf",
-      text: resumeText,
-      hash: resumeHash,
-    },
-  });
-
+  // Embeddings are made first, then the resume and its chunks are saved in
+  // one write, so a failure never leaves a resume without its chunks.
   const chunks = splitTextIntoChunks(resumeText);
-
-  if (chunks.length > 0) {
-    const chunkData = [];
-
-for (let index = 0; index < chunks.length; index++) {
-  const chunk = chunks[index]!;
-
-  const embedding = await generateEmbedding(chunk);
-
-  chunkData.push({
-    resumeId: newResume.id,
-    content: chunk,
-    chunkIndex: index,
-    embedding: embedding as any,
-  });
-}
-
-if (chunkData.length > 0) {
-  await prisma.resumeChunk.createMany({
-    data: chunkData,
-  });
-}
+  const chunkData = [];
+  for (let index = 0; index < chunks.length; index++) {
+    chunkData.push({
+      content: chunks[index]!,
+      chunkIndex: index,
+      embedding: (await generateEmbedding(chunks[index]!)) as any,
+    });
   }
 
-  resume = newResume;
-
-  console.log("NEW RESUME SAVED:", resume.id);
-} else {
-  console.log("EXISTING RESUME REUSED:", resume.id);
+  try {
+    resume = await prisma.resume.create({
+      data: {
+        userId,
+        fileName: req.file?.originalname?.slice(0, 200) ?? "resume.pdf",
+        text: resumeText,
+        hash: resumeHash,
+        chunks: { create: chunkData },
+      },
+    });
+  } catch (error) {
+    // The same resume was saved by a request running at the same time.
+    if ((error as any)?.code !== "P2002") throw error;
+    resume = await prisma.resume.findUniqueOrThrow({
+      where: { userId_hash: { userId, hash: resumeHash } },
+    });
+  }
 }
 
 // Save chunks
@@ -304,6 +291,9 @@ const interview = await prisma.interview.create({
       success: false,
       message: "We couldn't find that GitHub profile. Check the username.",
     });
+  }
+  if (error instanceof ServiceDownError) {
+    return res.status(503).json({ success: false, message: error.message });
   }
   log.error("interview setup failed", { error });
 
@@ -491,8 +481,13 @@ app.post(
         }
       }
 
-      // 9. Update interview
-      await prisma.interview.update({
+      // 9–10. Update the interview and save the conversation together, so a
+      // failure can't keep the new stage without its question, or the reverse.
+      // Separate timestamps keep the answer before the next question.
+      const now = Date.now();
+
+      await prisma.$transaction([
+      prisma.interview.update({
         where: {
           id: interviewId,
         },
@@ -503,13 +498,9 @@ app.post(
           stage: nextStage,
           stageQuestionCount: questionCount,
         },
-      });
+      }),
 
-      // 10. Save conversation
-      // Separate timestamps keep the answer before the next question.
-      const now = Date.now();
-
-      await prisma.message.createMany({
+      prisma.message.createMany({
         data: [
           {
             message: transcript.text,
@@ -524,7 +515,8 @@ app.post(
             createdAt: new Date(now + 1),
           },
         ],
-      });
+      }),
+      ]);
 
       // 11. Send response
       return res.json({
@@ -549,7 +541,9 @@ app.post(
     setupProblem,
     message: setupProblem
       ? "The question service isn't set up. Check ANTHROPIC_API_KEY in apps/backend/.env, then restart the backend."
-      : "Your answer didn't go through.",
+      : error instanceof ServiceDownError
+        ? error.message
+        : "Your answer didn't go through.",
   });
 }
   }
@@ -589,9 +583,9 @@ app.post("/api/v1/speak", authenticate, voiceLimit, body(schemas.speak), async (
   } catch (error) {
     console.error("SPEAK ERROR:", error);
 
-    return res.status(500).json({
+    return res.status(error instanceof ServiceDownError ? 503 : 500).json({
       success: false,
-      message: "Failed to generate speech",
+      message: error instanceof ServiceDownError ? error.message : "Failed to generate speech",
     });
   }
 });
@@ -675,25 +669,24 @@ app.post(
         interview.candidateName || "there"
       }, welcome to the interview! It's great to have you here. How are you doing today?`;
 
-      await prisma.interview.update({
-        where: {
-          id: interviewId,
-        },
-
-        data: {
-          previousQuestion: question,
-          stage: "Introduction",
-          status: "InProgress",
-        },
-      });
-
-      await prisma.message.create({
-        data: {
-          interviewId,
-          message: question,
-          type: MessageType.Assistant,
-        },
-      });
+      // Saved together, so the interview never starts without its first question.
+      await prisma.$transaction([
+        prisma.interview.update({
+          where: { id: interviewId },
+          data: {
+            previousQuestion: question,
+            stage: "Introduction",
+            status: "InProgress",
+          },
+        }),
+        prisma.message.create({
+          data: {
+            interviewId,
+            message: question,
+            type: MessageType.Assistant,
+          },
+        }),
+      ]);
 
       console.log(
         "🔥 START ROUTE SUCCESS"
@@ -781,6 +774,20 @@ app.post(
           questionsAnswered: 0,
           duration: duration ?? 0,
           message: "Interview ended before answering any questions.",
+        });
+      }
+
+      // Already scored: send the saved report rather than paying to score it
+      // again. Covers a repeated click or a retried request.
+      const saved = await prisma.interviewAnalytics.findUnique({ where: { interviewId } });
+      if (saved && saved.overallScore > 0) {
+        return res.json({
+          success: true,
+          completed: true,
+          questionsAnswered,
+          analytics: saved,
+          duration: duration ?? interview.duration ?? 0,
+          message: "Interview stopped successfully.",
         });
       }
 
@@ -1386,6 +1393,7 @@ app.use((error: any, req: express.Request, res: express.Response, next: express.
 const PORT = Number(process.env.PORT) || 3001;
 
 app.listen(PORT, () => {
+  startJobs();
   console.log(`Server running on port ${PORT}`);
 
   saveMedia().catch((error) =>

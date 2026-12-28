@@ -19,6 +19,7 @@ export function Form() {
   const navigate = useNavigate();
   // Blocks a second submit that arrives before the setup screen is drawn.
   const sending = useRef(false);
+  const attempt = useRef({ details: "", key: "" });
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -34,7 +35,17 @@ export function Form() {
       formData.append("github", github.trim());
       if (resume) formData.append("resume", resume);
 
-      const data = await apiJson("/pre-interview", { method: "POST", body: formData, ...SLOW });
+      // The same details keep the same key, so sending them again after a
+      // timeout reuses the interview the server already made.
+      const details = [github.trim(), resume?.name, resume?.size, resume?.lastModified].join("|");
+      if (attempt.current.details !== details) attempt.current = { details, key: crypto.randomUUID() };
+
+      const data = await apiJson("/pre-interview", {
+        method: "POST",
+        body: formData,
+        headers: { "Idempotency-Key": attempt.current.key },
+        ...SLOW,
+      });
       navigate(`/interview/${data.id}`);
     } catch (err) {
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});

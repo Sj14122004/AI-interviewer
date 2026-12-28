@@ -1,4 +1,7 @@
+import { breaker } from "./breaker";
 import { log } from "./logger";
+
+const resend = breaker("resend", { label: "Email" });
 
 // Sends account emails through Resend (resend.com). Set RESEND_API_KEY and
 // EMAIL_FROM (an address on a domain verified in Resend) to turn it on.
@@ -28,7 +31,7 @@ export async function sendMail({ to, subject, text, link }: Mail) {
     return;
   }
 
-  const response = await fetch("https://api.resend.com/emails", {
+  await resend(() => fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
@@ -42,9 +45,8 @@ export async function sendMail({ to, subject, text, link }: Mail) {
       html: `<p>${escape(text)}</p><p><a href="${escape(link)}">${escape(link)}</a></p>`,
     }),
     signal: AbortSignal.timeout(10_000),
-  });
-
-  if (!response.ok) {
-    throw new Error(`Resend answered ${response.status}`);
-  }
+  }).then((r) => {
+    if (!r.ok) throw Object.assign(new Error(`Resend answered ${r.status}`), { status: r.status });
+    return r;
+  }));
 }

@@ -172,7 +172,11 @@ export async function prepareCodeRound(interview: Interview) {
 
   let work = building.get(interview.id);
   if (!work) {
-    work = build(interview).catch((error) => {
+    work = build(interview).catch(async (error) => {
+      // Another copy of the server saved this interview's round first.
+      if (error?.code === "P2002") {
+        return prisma.codeRound.findUnique({ where: { interviewId: interview.id } });
+      }
       console.error("The Broken Code Round could not be prepared:", error);
       return null;
     });
