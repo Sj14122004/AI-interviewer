@@ -5,7 +5,6 @@ import compression from "compression";
 import zlib from "zlib";
 import "dotenv/config";
 import { prisma } from "./db"; 
-import { preInterviewBody } from "./type";
 import { getGithubData } from "./github"; // adjust if your file name is different
 import { readPdf } from "./pdfReader";    // adjust if your file name is different
 import { transcribeAudio, wakeWhisper } from "./whisper";
@@ -30,8 +29,22 @@ import { classifyAnswer } from "./answerIntent";
 import { isOpening, loadPastInterviews } from "./questionMemory";
 import { generateSpeech, wakeKokoro } from "./kokoro";
 import { extractCandidateName } from "./resumeParser";
-import { registerUser, loginUser } from "./auth/auth";
+import {
+  AuthError,
+  clearSessionCookie,
+  loginUser,
+  registerUser,
+  requestPasswordReset,
+  resendVerification,
+  resetPassword,
+  signedIn,
+  verifyEmail,
+} from "./auth/auth";
 import { authenticate } from "./auth/middleware";
+import { corsOptions, LockedError, rateLimit, sameOriginOnly, securityHeaders } from "./security";
+import { body, MEDIA_NAME, schemas } from "./validation";
+import { log } from "./logger";
+import fs from "fs/promises";
 import {
   connectGoogle,
   PasswordNeededError,
@@ -47,10 +60,62 @@ import { generateEmbedding } from "./Embedding";
 import { retrieveRelevantChunks } from "./Retrieval";
 const app = express();
 
-const upload = multer({
-  // Hosts often only allow writing to the temporary folder.
-  dest: process.env.UPLOAD_DIR || "uploads/",
+// Behind a proxy (TRUST_PROXY=vercel on Vercel, or the number of proxies
+// elsewhere), req.ip is the visitor's address
+// and req.secure is true for https. Without one, nothing is trusted.
+app.set(
+  "trust proxy",
+  process.env.TRUST_PROXY === "vercel" ? true : Number(process.env.TRUST_PROXY) || false
+);
+app.disable("x-powered-by");
+
+// Hosts often only allow writing to the temporary folder.
+const UPLOAD_DIR = process.env.UPLOAD_DIR || "uploads/";
+const MB = 1024 * 1024;
+
+class UploadError extends Error {}
+
+const resumeUpload = multer({
+  dest: UPLOAD_DIR,
+  limits: { fileSize: 5 * MB, files: 1, fields: 10 },
+  fileFilter: (req, file, done) =>
+    file.mimetype === "application/pdf"
+      ? done(null, true)
+      : done(new UploadError("Upload your resume as a PDF.")),
 });
+
+const audioUpload = multer({
+  dest: UPLOAD_DIR,
+  limits: { fileSize: 15 * MB, files: 1, fields: 10 },
+  fileFilter: (req, file, done) =>
+    /^(audio\/|video\/webm|video\/mp4|video\/ogg)/.test(file.mimetype)
+      ? done(null, true)
+      : done(new UploadError("That recording isn't an audio file.")),
+});
+
+// Uploaded files are only needed while the request runs.
+function removeUploadWhenDone(req: express.Request, res: express.Response, next: express.NextFunction) {
+  res.on("close", () => {
+    if (req.file?.path) fs.rm(req.file.path, { force: true }).catch(() => {});
+  });
+  next();
+}
+
+// A file named .pdf must also start like one.
+async function realPdfOnly(req: express.Request, res: express.Response, next: express.NextFunction) {
+  if (!req.file) return next();
+  const handle = await fs.open(req.file.path, "r");
+  try {
+    const start = Buffer.alloc(5);
+    await handle.read(start, 0, 5, 0);
+    if (start.toString("latin1") !== "%PDF-") {
+      return res.status(400).json({ success: false, message: "Upload your resume as a PDF." });
+    }
+  } finally {
+    await handle.close();
+  }
+  next();
+}
 
 
 function splitTextIntoChunks(text: string, chunkSize = 800) {
@@ -94,13 +159,27 @@ app.use(
       compression.filter(req, res),
   })
 );
-app.use(cors());
-app.use(express.json());
+app.use(securityHeaders);
+app.use(cors(corsOptions));
+app.use(express.json({ limit: "100kb" }));
+app.use(sameOriginOnly);
+// Generous for people, low enough to slow down scripts.
+app.use("/api", rateLimit({ name: "api", max: 300, seconds: 60 }));
+
+// Sign-in forms: few per minute from one address.
+const authLimit = rateLimit({ name: "auth", max: 10, seconds: 60 });
+// Routes that call paid or slow services, counted per account.
+const voiceLimit = rateLimit({ name: "voice", max: 40, seconds: 60, by: "user" });
+const setupLimit = rateLimit({ name: "setup", max: 10, seconds: 10 * 60, by: "user" });
 
 app.post(
   "/api/v1/pre-interview",
   authenticate,
-  upload.single("resume"),
+  setupLimit,
+  removeUploadWhenDone,
+  resumeUpload.single("resume"),
+  realPdfOnly,
+  body(schemas.preInterview),
   async (req: AuthRequest, res) => {
     try {
       
@@ -112,16 +191,7 @@ app.post(
       }
 
 const userId = req.userId;
-      console.log("req.body:", req.body);
-
-const { success, data } = preInterviewBody.safeParse(req.body);
-
-if (!success) {
-  return res.status(411).json({
-    success: false,
-    message: "Incorrect body",
-  });
-}
+      const data = req.body as { github: string };
       let resumeText = "";
 let candidateName = "";
 
@@ -229,11 +299,17 @@ const interview = await prisma.interview.create({
         resumeText,
       });
     } catch (error) {
-  console.error("FULL ERROR:", error);
+  if ((error as any)?.response?.status === 404) {
+    return res.status(400).json({
+      success: false,
+      message: "We couldn't find that GitHub profile. Check the username.",
+    });
+  }
+  log.error("interview setup failed", { error });
 
   return res.status(500).json({
     success: false,
-    message: error instanceof Error ? error.message : String(error),
+    message: "Setting up the interview didn't work. Try again.",
   });
 }
   }
@@ -241,7 +317,10 @@ const interview = await prisma.interview.create({
 app.post(
   "/api/v1/transcribe",
   authenticate,
-  upload.single("audio"),
+  voiceLimit,
+  removeUploadWhenDone,
+  audioUpload.single("audio"),
+  body(schemas.transcribe),
   async (req: AuthRequest, res) => {
     try {
       // 1. Check audio file
@@ -393,7 +472,7 @@ app.post(
           interview.stageQuestionCount
         ));
 
-        const selectedLine = Number(req.body.line) || null;
+        const selectedLine: number | null = req.body.line ?? null;
 
         if (nextStage === CODE_STAGE && stage !== CODE_STAGE) {
           const round = await prepareCodeRound(interview);
@@ -475,7 +554,7 @@ app.post(
 }
   }
 );
-app.post("/api/v1/speak", authenticate, async (req, res) => {
+app.post("/api/v1/speak", authenticate, voiceLimit, body(schemas.speak), async (req, res) => {
   try {
     console.log(" SPEAK ");
     console.log("BODY:", req.body);
@@ -526,6 +605,7 @@ app.get("/api/v1/interview/ready", authenticate, async (req, res) => {
 app.post(
   "/api/v1/interview/start",
   authenticate,
+  body(schemas.interview),
   async (req: AuthRequest, res) => {
     console.log("🔥 START ROUTE HIT");
     console.log("BODY:", req.body);
@@ -644,6 +724,7 @@ app.post(
 app.post(
   "/api/v1/interview/stop",
   authenticate,
+  body(schemas.stop),
   async (req: AuthRequest, res) => {
     console.log("STOP endpoint called");
     console.log(req.body);
@@ -1051,71 +1132,106 @@ app.get(
     }
   }
 );
-app.post("/api/v1/auth/register", async (req, res) => {
+// Turns account errors into answers the website can show.
+function sendAuthError(res: express.Response, error: unknown, fallback: string) {
+  if (error instanceof AuthError) {
+    return res.status(error.status).json({ success: false, message: error.message, ...error.extra });
+  }
+  if (error instanceof LockedError) {
+    return res.status(429).json({ success: false, message: error.message });
+  }
+  log.error(fallback, { error });
+  return res.status(500).json({ success: false, message: `${fallback} Try again.` });
+}
+
+app.post("/api/v1/auth/register", authLimit, body(schemas.register), async (req, res) => {
   try {
     const { name, email, password } = req.body;
-
-    if (!name || !email || !password) {
-      return res.status(400).json({
-        success: false,
-        message: "Name, email and password are required",
+    const { user, verifyNeeded } = await registerUser(name, email, password);
+    if (verifyNeeded) {
+      return res.status(201).json({
+        success: true,
+        verifyNeeded: true,
+        message: "Check your inbox. Open the link we sent to confirm your email, then log in.",
       });
     }
-
-    const user = await registerUser(name, email, password);
-
-    return res.status(201).json({
-      success: true,
-      user,
-    });
+    return res.status(201).json(signedIn(req, res, user));
   } catch (error) {
-    console.error("Register error:", error);
-
-    return res.status(400).json({
-      success: false,
-      message: error instanceof Error
-        ? error.message
-        : "Registration failed",
-    });
+    return sendAuthError(res, error, "Registration failed.");
   }
 });
 
-app.post("/api/v1/auth/login", async (req, res) => {
+app.post("/api/v1/auth/login", authLimit, body(schemas.login), async (req, res) => {
   try {
     const { email, password, googleCredential } = req.body;
-
-    if (!email || !password) {
-      return res.status(400).json({
-        success: false,
-        message: "Email and password are required",
-      });
-    }
-
-    const result = await loginUser(email, password);
+    const user = await loginUser(email, password);
 
     // Sent when someone with a password account has just chosen Google.
     if (googleCredential) {
-      await connectGoogle(
-        result.user.id,
-        await verifyGoogleCredential(googleCredential)
-      );
+      await connectGoogle(user.id, await verifyGoogleCredential(googleCredential));
     }
 
-    return res.status(200).json({
-      success: true,
-      ...result,
-    });
+    return res.json(signedIn(req, res, user));
   } catch (error) {
-    console.error("Login error:", error);
-
-    return res.status(401).json({
-      success: false,
-      message: error instanceof Error
-        ? error.message
-        : "Login failed",
-    });
+    return sendAuthError(res, error, "Login failed.");
   }
 });
+
+app.post("/api/v1/auth/logout", (req, res) => {
+  clearSessionCookie(req, res);
+  return res.json({ success: true });
+});
+
+// Says who is signed in. Also moves browsers from the old stored token to
+// the cookie.
+app.get("/api/v1/auth/me", authenticate, async (req: AuthRequest, res) => {
+  const user = await prisma.user.findUnique({
+    where: { id: req.userId },
+    select: { name: true, email: true },
+  });
+  if (!user) return res.status(401).json({ success: false, message: "Please log in again." });
+  return res.json({ success: true, user });
+});
+
+app.post("/api/v1/auth/forgot-password", authLimit, body(schemas.emailOnly), async (req, res) => {
+  try {
+    await requestPasswordReset(req.body.email);
+    return res.json({
+      success: true,
+      message: "If an account uses this email, a reset link is on its way. It works for 30 minutes.",
+    });
+  } catch (error) {
+    return sendAuthError(res, error, "The reset email wasn't sent.");
+  }
+});
+
+app.post("/api/v1/auth/reset-password", authLimit, body(schemas.resetPassword), async (req, res) => {
+  try {
+    const user = await resetPassword(req.body.token, req.body.password);
+    return res.json(signedIn(req, res, user));
+  } catch (error) {
+    return sendAuthError(res, error, "Your password wasn't changed.");
+  }
+});
+
+app.post("/api/v1/auth/verify-email", authLimit, body(schemas.token), async (req, res) => {
+  try {
+    const user = await verifyEmail(req.body.token);
+    return res.json(signedIn(req, res, user));
+  } catch (error) {
+    return sendAuthError(res, error, "Your email wasn't confirmed.");
+  }
+});
+
+app.post("/api/v1/auth/resend-verification", authLimit, body(schemas.emailOnly), async (req, res) => {
+  try {
+    await resendVerification(req.body.email);
+    return res.json({ success: true, message: "If that account still needs confirming, a new link is on its way." });
+  } catch (error) {
+    return sendAuthError(res, error, "The email wasn't sent.");
+  }
+});
+
 
 app.get("/api/v1/reviews", async (req, res) => {
   try {
@@ -1162,6 +1278,9 @@ app.delete("/api/v1/reviews/mine", authenticate, async (req: AuthRequest, res) =
 // doesn't already hold that version.
 app.get("/api/v1/media/:name", async (req, res) => {
   try {
+    if (!MEDIA_NAME.test(req.params.name)) {
+      return res.status(404).json({ success: false, message: "File not found." });
+    }
     const version = await getMediaVersion(req.params.name);
     if (!version) {
       return res.status(404).json({ success: false, message: "That file hasn't been added yet." });
@@ -1175,6 +1294,9 @@ app.get("/api/v1/media/:name", async (req, res) => {
 
 app.get("/api/v1/media/:name/:version", async (req, res) => {
   try {
+    if (!MEDIA_NAME.test(req.params.name)) {
+      return res.status(404).json({ success: false, message: "File not found." });
+    }
     const media = await getMedia(req.params.name, req.params.version);
     if (!media) {
       return res.status(404).json({ success: false, message: "File not found." });
@@ -1208,14 +1330,12 @@ app.get("/api/v1/auth/google", (req, res) => {
   });
 });
 
-app.post("/api/v1/auth/google", async (req, res) => {
+app.post("/api/v1/auth/google", authLimit, body(schemas.google), async (req, res) => {
   try {
-    const profile = await verifyGoogleCredential(req.body?.credential);
-
-    return res.json({
-      success: true,
-      ...(await signInWithGoogle(profile)),
-    });
+    const profile = await verifyGoogleCredential(req.body.credential);
+    const user = await signInWithGoogle(profile);
+    log.info("audit", { event: "login_google", userId: user.id });
+    return res.json(signedIn(req, res, user));
   } catch (error) {
     if (error instanceof PasswordNeededError) {
       return res.status(409).json({
@@ -1226,7 +1346,7 @@ app.post("/api/v1/auth/google", async (req, res) => {
       });
     }
 
-    console.error("Google login error:", error);
+    log.warn("google login failed", { error });
 
     return res.status(401).json({
       success: false,
@@ -1236,15 +1356,32 @@ app.post("/api/v1/auth/google", async (req, res) => {
 });
 
 app.use((req, res) => {
-  console.log("❌ UNMATCHED ROUTE:", req.method, req.url);
-
-  res.status(404).json({
-    success: false,
-    message: "Route not found",
-    method: req.method,
-    url: req.url,
-  });
+  res.status(404).json({ success: false, message: "Route not found" });
 });
+
+// Errors that reach here: oversized or wrong uploads, broken JSON, and bugs.
+app.use((error: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (res.headersSent) return next(error);
+  if (error instanceof UploadError) {
+    return res.status(400).json({ success: false, message: error.message });
+  }
+  if (error instanceof multer.MulterError) {
+    const message =
+      error.code === "LIMIT_FILE_SIZE"
+        ? "That file is too large. Resumes can be up to 5 MB."
+        : "That upload wasn't accepted.";
+    return res.status(error.code === "LIMIT_FILE_SIZE" ? 413 : 400).json({ success: false, message });
+  }
+  if (error?.type === "entity.parse.failed") {
+    return res.status(400).json({ success: false, message: "The request wasn't valid JSON." });
+  }
+  if (error?.type === "entity.too.large") {
+    return res.status(413).json({ success: false, message: "That request is too large." });
+  }
+  log.error("unhandled error", { path: req.path, error });
+  return res.status(500).json({ success: false, message: "Something went wrong. Try again." });
+});
+
 
 const PORT = Number(process.env.PORT) || 3001;
 

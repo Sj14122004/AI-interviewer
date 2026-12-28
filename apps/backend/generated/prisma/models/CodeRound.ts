@@ -708,10 +708,6 @@ export type CodeRoundUncheckedUpdateOneWithoutInterviewNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.CodeRoundUpdateToOneWithWhereWithoutInterviewInput, Prisma.CodeRoundUpdateWithoutInterviewInput>, Prisma.CodeRoundUncheckedUpdateWithoutInterviewInput>
 }
 
-export type NullableDateTimeFieldUpdateOperationsInput = {
-  set?: Date | string | null
-}
-
 export type CodeRoundCreateWithoutInterviewInput = {
   id?: string
   repo: string

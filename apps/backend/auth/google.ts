@@ -1,6 +1,5 @@
 import { OAuth2Client } from "google-auth-library";
 import { prisma } from "../db";
-import { createSession } from "./auth";
 
 const client = new OAuth2Client();
 
@@ -38,7 +37,7 @@ export async function verifyGoogleCredential(credential: unknown): Promise<Googl
 
 export async function signInWithGoogle({ googleId, email, name }: GoogleProfile) {
   const linked = await prisma.user.findUnique({ where: { googleId } });
-  if (linked) return createSession(linked);
+  if (linked) return linked;
 
   // Registration doesn't verify emails, so an existing password account is
   // only connected after its password is entered. Otherwise somebody could
@@ -48,7 +47,8 @@ export async function signInWithGoogle({ googleId, email, name }: GoogleProfile)
   });
   if (sameEmail) throw new PasswordNeededError(sameEmail.email);
 
-  return createSession(await prisma.user.create({ data: { googleId, email, name } }));
+  // Google has already checked the address.
+  return prisma.user.create({ data: { googleId, email: email.toLowerCase(), name, emailVerifiedAt: new Date() } });
 }
 
 export async function connectGoogle(userId: string, { googleId, email }: GoogleProfile) {
@@ -57,5 +57,8 @@ export async function connectGoogle(userId: string, { googleId, email }: GoogleP
   // Only ever connect the Google account with the same email.
   if (user.email.toLowerCase() !== email.toLowerCase()) return;
 
-  await prisma.user.update({ where: { id: userId }, data: { googleId } });
+  await prisma.user.update({
+    where: { id: userId },
+    data: { googleId, emailVerifiedAt: user.emailVerifiedAt ?? new Date() },
+  });
 }

@@ -58,5 +58,60 @@ export async function forget(...keys: string[]) {
   }
 }
 
+// Counters for rate limits and login lockout. Each key counts up until its
+// window of `seconds` ends. If Redis fails, this copy counts on its own.
+const counters = new Map<string, { count: number; expires: number }>();
+
+function countInMemory(key: string, seconds: number) {
+  const now = Date.now();
+  let entry = counters.get(key);
+  if (!entry || entry.expires < now) {
+    if (counters.size > 10000) {
+      for (const [k, v] of counters) if (v.expires < now) counters.delete(k);
+    }
+    entry = { count: 0, expires: now + seconds * 1000 };
+    counters.set(key, entry);
+  }
+  entry.count += 1;
+  return { count: entry.count, resetIn: Math.ceil((entry.expires - now) / 1000) };
+}
+
+export async function count(key: string, seconds: number): Promise<{ count: number; resetIn: number }> {
+  if (redis) {
+    try {
+      const value = Number(await redis.send("INCR", [key]));
+      if (value === 1) await redis.send("EXPIRE", [key, String(seconds)]);
+      const ttl = Number(await redis.send("TTL", [key]));
+      return { count: value, resetIn: ttl > 0 ? ttl : seconds };
+    } catch (error) {
+      log.warn("counter failed", { key, error });
+    }
+  }
+  return countInMemory(key, seconds);
+}
+
+// Reads a counter without adding to it.
+export async function peek(key: string): Promise<number> {
+  if (redis) {
+    try {
+      return Number((await redis.get(key)) ?? 0);
+    } catch (error) {
+      log.warn("counter read failed", { key, error });
+    }
+  }
+  const entry = counters.get(key);
+  return entry && entry.expires >= Date.now() ? entry.count : 0;
+}
+
+export async function resetCount(key: string) {
+  counters.delete(key);
+  if (!redis) return;
+  try {
+    await redis.del(key);
+  } catch (error) {
+    log.warn("counter clear failed", { key, error });
+  }
+}
+
 export const cacheKind = () => (redis ? "redis" : "memory");
 export const redisClient = redis;

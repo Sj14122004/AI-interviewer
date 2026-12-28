@@ -33,6 +33,9 @@ const ConversationDetail = lazy(() => import("./components/ConversationDetail"))
 const Login = lazy(() => import("./components/Login"));
 const Register = lazy(() => import("./components/Register"));
 const NotFound = lazy(() => import("./components/NotFound"));
+const ForgotPassword = lazy(() => import("./components/AccountLinks").then((m) => ({ default: m.ForgotPassword })));
+const ResetPassword = lazy(() => import("./components/AccountLinks").then((m) => ({ default: m.ResetPassword })));
+const VerifyEmail = lazy(() => import("./components/AccountLinks").then((m) => ({ default: m.VerifyEmail })));
 
 // A new page opens at its top, as it would on any other website. Links to a
 // section of a page, such as /#how, are left to scroll there.
@@ -69,6 +72,10 @@ function AppRoutes() {
         path="/register"
         element={<Register />}
       />
+
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/verify-email" element={<VerifyEmail />} />
 
       <Route element={<Layout />}>
         <Route path="/faq" element={<Faq />} />

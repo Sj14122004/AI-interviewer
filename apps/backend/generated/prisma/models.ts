@@ -9,6 +9,7 @@
  * 🟢 You can import this file directly.
  */
 export type * from './models/User.ts'
+export type * from './models/AuthToken.ts'
 export type * from './models/Review.ts'
 export type * from './models/Interview.ts'
 export type * from './models/CodeRound.ts'

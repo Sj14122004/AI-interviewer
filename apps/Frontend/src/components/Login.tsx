@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { postJson } from "@/lib/api";
 import { useSignIn, type LoginState } from "@/lib/session";
 import AuthPage from "./AuthPage";
@@ -53,6 +53,7 @@ export default function Login() {
           {loading ? "Logging in..." : google ? "Log in and connect Google" : "Log in"}
         </button>
       </form>
+      <p><Link to="/forgot-password" state={{ email }}>Forgot your password?</Link></p>
     </AuthPage>
   );
 }

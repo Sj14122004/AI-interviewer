@@ -1,7 +1,7 @@
 import { Check, Mic, MicOff, PhoneOff, Square, VideoOff } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ApiError, apiFetch, apiJson, postJson } from "@/lib/api";
+import { ApiError, apiFetch, apiJson, postJson, SLOW } from "@/lib/api";
 import { loadMedia, type MediaName } from "@/lib/media";
 import { STAGES } from "@/lib/stages";
 import { speechLevels, type Speech } from "@/lib/speech";
@@ -126,6 +126,7 @@ export function Interview() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: turn.question }),
+        ...SLOW,
       });
       await say(await response.blob(), next);
     } catch (error) {
@@ -142,7 +143,7 @@ export function Interview() {
     setPhase("loading");
 
     try {
-      const turn = await postJson<Turn>("/interview/start", { interviewId: id });
+      const turn = await postJson<Turn>("/interview/start", { interviewId: id }, SLOW);
       if (!endedRef.current) await present(turn);
     } catch (error) {
       if (endedRef.current) return;
@@ -159,7 +160,7 @@ export function Interview() {
     const timer = setTimeout(() => {
       openMicrophone();
       openCamera();
-      apiJson("/interview/ready")
+      apiJson("/interview/ready", SLOW)
         .then((data) => setQuestionsReady(data.questions))
         .catch(() => setQuestionsReady(false));
       introduce();
@@ -352,7 +353,7 @@ export function Interview() {
       body.append("interviewId", id!);
       if (pointedLine) body.append("line", String(pointedLine));
 
-      const response = await apiFetch("/transcribe", { method: "POST", body });
+      const response = await apiFetch("/transcribe", { method: "POST", body, ...SLOW });
       const turn: Turn = await response.json();
       if (endedRef.current) return;
 
@@ -389,7 +390,7 @@ export function Interview() {
     setCameraOn(false);
 
     try {
-      const data = await postJson("/interview/stop", { interviewId: id, duration: seconds });
+      const data = await postJson("/interview/stop", { interviewId: id, duration: seconds }, SLOW);
       if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
       navigate(`/result/${id}`, { replace: true, state: { completed: data.completed } });
     } catch (error) {

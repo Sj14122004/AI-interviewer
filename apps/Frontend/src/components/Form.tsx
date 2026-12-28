@@ -2,7 +2,7 @@ import { FileText } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { apiJson } from "@/lib/api";
+import { apiJson, SLOW } from "@/lib/api";
 import { STAGES } from "@/lib/stages";
 import SettingUp from "./SettingUp";
 import interviewer from "../assets/interviewer.webp";
@@ -34,7 +34,7 @@ export function Form() {
       formData.append("github", github.trim());
       if (resume) formData.append("resume", resume);
 
-      const data = await apiJson("/pre-interview", { method: "POST", body: formData });
+      const data = await apiJson("/pre-interview", { method: "POST", body: formData, ...SLOW });
       navigate(`/interview/${data.id}`);
     } catch (err) {
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});

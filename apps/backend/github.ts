@@ -14,11 +14,11 @@ export async function getGithubData(githubUrl: string) {
 
   const [profileRes, reposRes] = await Promise.all([
     axios.get(
-      `https://api.github.com/users/${username}`,
+      `https://api.github.com/users/${encodeURIComponent(username)}`,
       { headers }
     ),
     axios.get(
-      `https://api.github.com/users/${username}/repos`,
+      `https://api.github.com/users/${encodeURIComponent(username)}/repos`,
       { headers }
     ),
   ]);

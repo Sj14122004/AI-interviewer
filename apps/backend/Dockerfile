@@ -15,7 +15,7 @@ WORKDIR /app/apps/backend
 # Downloads the resume search model now, so the server starts without it.
 RUN bun -e 'import { generateEmbedding } from "./Embedding"; console.log((await generateEmbedding("hello")).length); process.exit(0)'
 
-ENV NODE_ENV=production UPLOAD_DIR=/tmp/uploads
+ENV NODE_ENV=production UPLOAD_DIR=/tmp/uploads TRUST_PROXY=vercel
 EXPOSE 3001
 
 CMD ["bun", "run", "index.ts"]

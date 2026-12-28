@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { apiJson, postJson } from "@/lib/api";
+import { apiJson, postJson, SLOW } from "@/lib/api";
 import CodeRoundReport, { type CodeRoundData } from "./CodeRoundReport";
 import ReviewForm from "./ReviewForm";
 import ScoreReport, { type AnalyticsData } from "./ScoreReport";
@@ -35,7 +35,7 @@ export function Result() {
     setError("");
 
     try {
-      const data = await postJson("/interview/stop", { interviewId: id });
+      const data = await postJson("/interview/stop", { interviewId: id }, SLOW);
       if (data.evaluationFailed) throw new Error(data.message);
       await load();
     } catch (err) {

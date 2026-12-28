@@ -15,10 +15,31 @@ model User {
   password  String?
   googleId  String?  @unique
   createdAt DateTime @default(now())
+  // Empty until the emailed link is opened. Accounts made before email
+  // checks existed count as checked.
+  emailVerifiedAt DateTime?
+  // Raised when the password changes, which signs out every other device.
+  sessionVersion  Int       @default(0)
 
   interviews Interview[]
   resumes    Resume[]
   review     Review?
+  authTokens AuthToken[]
+}
+
+// Single-use links sent by email: "verify" checks an address, "reset" sets a
+// new password. Only a hash of the link is stored.
+model AuthToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, kind])
 }
 
 // Public on the landing page. One per person.
